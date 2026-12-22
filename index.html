@@ -38,7 +38,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
-    /* Styling kustom ringan untuk slider dan scrollbar */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -107,14 +106,19 @@
           </h1>
         </div>
 
-        <!-- Status Auto-Save & Tombol Aksi Data -->
+        <!-- Status Auto-Save, Sinkronisasi Cloud & Tombol Aksi Data -->
         <div class="flex flex-wrap items-center gap-2">
           <!-- Indikator Auto-Save -->
-          <div id="saveStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-            <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span id="saveStatusText">Tersimpan otomatis ✓</span>
-            <span id="saveTimeText" class="font-mono text-[11px] text-emerald-600"></span>
+          <div id="saveStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium">
+            <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="saveStatusText">Menghubungkan...</span>
+            <span id="saveTimeText" class="font-mono text-[11px] text-slate-500"></span>
           </div>
+
+          <!-- Tombol Login / Logout Cloud Sync -->
+          <button id="authActionBtn" type="button" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer">
+            Login Sync
+          </button>
 
           <!-- Tombol Export / Import / Reset -->
           <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer">
@@ -229,7 +233,7 @@
         type="button"
         class="tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer bg-blue-700 text-white shadow-sm"
       >
-        1. Analitik &amp; Grafik Peningkatan
+        1. Analitik & Grafik Peningkatan
       </button>
       <button
         data-tab="checklist"
@@ -251,19 +255,17 @@
     <!-- TAB 1: ANALITIK & GRAFIK PENINGKATAN                                    -->
     <!-- ======================================================================= -->
     <section id="tab-analytics" class="tab-panel space-y-6">
-      <!-- Panel Grafik Garis Dinamis & Simulator -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">
-              Grafik Garis Peningkatan Dinamis &amp; Proyeksi (Agu 2026 – Apr 2027)
+              Grafik Garis Peningkatan Dinamis & Proyeksi (Agu 2026 – Apr 2027)
             </h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
               Setiap perubahan pada checklist langsung memperbarui titik terkini, log harian, dan kurva proyeksi secara real-time.
             </p>
           </div>
 
-          <!-- Toggle Mode Grafik: Persentase vs Jumlah Sub-topik -->
           <div class="inline-flex rounded-lg border border-slate-200 p-1 bg-slate-100 self-start">
             <button id="unitPercentBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">
               Persentase (%)
@@ -275,16 +277,14 @@
         </div>
 
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          <!-- Canvas Grafik Garis -->
           <div class="xl:col-span-8 w-full">
             <div class="relative w-full h-[340px] sm:h-[420px]">
               <canvas id="progressLineChart"></canvas>
             </div>
-            <!-- Legenda -->
             <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
               <div class="flex items-center gap-1.5">
                 <span class="inline-block w-3.5 h-0.5 bg-blue-700"></span>
-                <span>Progres Aktual &amp; Log Harian</span>
+                <span>Progres Aktual & Log Harian</span>
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="inline-block w-3.5 h-0.5 border-t-2 border-dashed border-emerald-600"></span>
@@ -301,9 +301,7 @@
             </div>
           </div>
 
-          <!-- Panel Kontrol Interaktif -->
           <div class="xl:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
-            <!-- Model Proyeksi -->
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
                 Model Proyeksi
@@ -321,7 +319,6 @@
               </div>
             </div>
 
-            <!-- Slider Simulasi Laju Belajar -->
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label for="rateSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -336,7 +333,6 @@
                 <span>2,50</span>
               </div>
 
-              <!-- Preset Cepat -->
               <div class="grid grid-cols-3 gap-1.5 mt-3">
                 <button type="button" data-rate="0.85" class="preset-btn py-1.5 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 cursor-pointer">
                   0,85 /hari
@@ -350,7 +346,6 @@
               </div>
             </div>
 
-            <!-- Toggle Koreksi Duplikasi -->
             <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
               <div>
                 <div class="text-xs font-semibold text-slate-800">Koreksi Duplikasi</div>
@@ -362,7 +357,6 @@
               </label>
             </div>
 
-            <!-- Output Estimasi Dinamis -->
             <div class="pt-3 border-t border-slate-200 space-y-2">
               <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Estimasi Tanggal Selesai 100%
@@ -403,7 +397,6 @@
             </div>
           </div>
 
-          <!-- Detail Bab Terpilih -->
           <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -442,7 +435,7 @@
               type="button"
               class="w-full py-2 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
-              Buka Bab Ini di Checklist Interaktif &rarr;
+              Buka Bab Ini di Checklist Interaktif →
             </button>
           </div>
         </div>
@@ -453,10 +446,8 @@
     <!-- TAB 2: CHECKLIST INTERAKTIF (SUMBER DATA UTAMA)                         -->
     <!-- ======================================================================= -->
     <section id="tab-checklist" class="tab-panel hidden space-y-5">
-      <!-- Toolbar Pencarian, Filter & Tambah Materi -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <!-- Search Bar -->
           <div class="md:col-span-5">
             <input
               id="checklistSearch"
@@ -465,7 +456,6 @@
               class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-          <!-- Filter Bab -->
           <div class="md:col-span-4">
             <select
               id="checklistChapterFilter"
@@ -474,7 +464,6 @@
               <option value="all">Semua Bab (6 Kelompok)</option>
             </select>
           </div>
-          <!-- Filter Status -->
           <div class="md:col-span-3">
             <select
               id="checklistStatusFilter"
@@ -507,7 +496,6 @@
         </div>
       </div>
 
-      <!-- Kontainer Daftar Hierarkis Checklist -->
       <div id="checklistContainer" class="space-y-4"></div>
     </section>
 
@@ -515,7 +503,6 @@
     <!-- TAB 3: DASHBOARD PENGUASAAN (SUDAH DIKUASAI VS BELUM DIKUASAI)          -->
     <!-- ======================================================================= -->
     <section id="tab-mastery" class="tab-panel hidden space-y-6">
-      <!-- Bagian Atas: Donut Chart + Stacked Horizontal Bar Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
           <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-1">Rasio Penguasaan Keseluruhan</h2>
@@ -534,7 +521,6 @@
         </div>
       </div>
 
-      <!-- Filter Papan Perbandingan -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
         <input
           id="boardSearch"
@@ -550,9 +536,7 @@
         </select>
       </div>
 
-      <!-- Papan 2 Kolom Berdampingan (Side-by-Side Board) -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Kolom Kiri (Emerald): Sudah Dikuasai -->
         <div class="bg-white border border-emerald-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
           <div class="bg-emerald-50 border-b border-emerald-200 px-5 py-3.5 flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -566,7 +550,6 @@
           <div id="boardMasteredList" class="p-4 space-y-2 max-h-[560px] overflow-y-auto custom-scroll"></div>
         </div>
 
-        <!-- Kolom Kanan (Amber/Slate): Belum Dikuasai -->
         <div class="bg-white border border-amber-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
           <div class="bg-amber-50 border-b border-amber-200 px-5 py-3.5 flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -584,12 +567,44 @@
 
   </div>
 
+  <!-- ================= MODAL LOGIN SINKRONISASI CLOUD ================= -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Sinkronisasi Cloud (HP ↔ PC)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Masuk dengan akun Email/Password Firebase Anda.</p>
+        </div>
+        <button id="closeAuthModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">×</button>
+      </div>
+      <form id="authForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Akun Firebase</label>
+          <input id="authEmailInput" type="email" required placeholder="nama@email.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi</label>
+          <input id="authPasswordInput" type="password" required placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div id="authErrorBox" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button id="cancelAuthModalBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+            Batal
+          </button>
+          <button id="submitAuthBtn" type="submit" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer">
+            Masuk & Sinkronkan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= MODAL TAMBAH MATERI BARU ================= -->
   <div id="addTopicModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900">Tambah Materi Baru</h3>
-        <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+        <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">×</button>
       </div>
       <div class="space-y-3">
         <div>
@@ -638,11 +653,26 @@
     </div>
   </div>
 
-  <!-- ================= SCRIPT APLIKASI (ES MODULE + FIREBASE) ================= -->
+  <!-- ================= SCRIPT APLIKASI (ES MODULE + FIREBASE REALTIME DB) ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+    // =========================================================================
+    // 0. KONFIGURASI FIREBASE PROYEK ANDA (GANTI HANYA BARIS apiKey DI BAWAH)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "TEMPEL_API_KEY_ANDA_DI_SINI",
+      authDomain: "nvo1-d4dd2.firebaseapp.com",
+      databaseURL: "https://nvo1-d4dd2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "nvo1-d4dd2",
+      storageBucket: "nvo1-d4dd2.firebasestorage.app",
+      messagingSenderId: "847709069788",
+      appId: "1:847709069788:web:8984a7dc1ed04bc4c8af19"
+    };
+
+    const LOCAL_STORAGE_KEY = 'utbk_pk_dashboard_state_v1';
 
     // =========================================================================
     // 1. DATA BASELINE EKSAK (137 SUB-TOPIK: 59 CHECKED, 78 UNCHECKED, 8 DUPLIKAT)
@@ -892,16 +922,14 @@
     const DAY_APR1  = isoToDayOffset("2027-04-01"); // 219
 
     // =========================================================================
-    // 3. STATE APLIKASI & FIREBASE SETUP
+    // 3. STATE APLIKASI, LOCALSTORAGE & FIREBASE REALTIME DATABASE
     // =========================================================================
     const state = {
       topics: createBaselineTopics(),
-      dailyLogs: {
-        // Riwayat harian: { "YYYY-MM-DD": { done, total, doneDedup, totalDedup } }
-      },
+      dailyLogs: {},
       activeTab: 'analytics',
-      unit: 'percent',       // 'percent' | 'count'
-      model: 'both',         // 'linear' | 'sigmoid' | 'both'
+      unit: 'percent',
+      model: 'both',
       rate: 1.17,
       deduplicated: false,
       selectedChapterName: CHAPTER_ORDER[0],
@@ -913,14 +941,41 @@
       boardChapter: 'all'
     };
 
-    // Firebase variables
     let db = null;
     let auth = null;
     let currentUser = null;
-    let unsubscribeSnapshot = null;
+    let unsubscribeRtdb = null;
     let saveTimeout = null;
     let isRemoteUpdating = false;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'utbk-pk-dashboard';
+    let isConfigReady = false;
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.topics) && parsed.topics.length > 0) {
+          state.topics = parsed.topics;
+        }
+        if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') {
+          state.dailyLogs = parsed.dailyLogs;
+        }
+      } catch (err) {
+        console.warn("Gagal membaca localStorage:", err);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          topics: state.topics,
+          dailyLogs: state.dailyLogs,
+          updatedAt: new Date().toISOString()
+        }));
+      } catch (err) {
+        console.warn("Gagal menyimpan localStorage:", err);
+      }
+    }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
@@ -936,7 +991,7 @@
       setTimeout(() => {
         el.style.opacity = '0';
         setTimeout(() => el.remove(), 300);
-      }, 2600);
+      }, 2800);
     }
 
     function setSaveStatus(status) {
@@ -951,81 +1006,105 @@
       if (status === 'saving') {
         badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
         dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-        text.textContent = 'Menyimpan...';
+        text.textContent = 'Menyimpan ke Cloud...';
       } else if (status === 'saved') {
         badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        text.textContent = 'Tersimpan otomatis ✓';
+        text.textContent = 'Sinkron Cloud ✓';
         timeEl.textContent = `(${timeStr})`;
-      } else if (status === 'offline') {
+      } else if (status === 'local') {
         badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium';
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        text.textContent = 'Mode Lokal (Sesi Aktif)';
+        text.textContent = 'Tersimpan Lokal (Belum Login)';
+        timeEl.textContent = `(${timeStr})`;
+      } else if (status === 'error') {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        text.textContent = 'Gagal Sync (Lokal Aman)';
         timeEl.textContent = `(${timeStr})`;
       }
     }
 
-    async function initFirebase() {
+    function updateAuthButton() {
+      const btn = document.getElementById('authActionBtn');
+      if (currentUser) {
+        btn.textContent = 'Keluar Sync';
+        btn.className = 'px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold transition-colors cursor-pointer';
+        btn.title = `Terhubung sebagai ${currentUser.email || currentUser.uid}`;
+      } else {
+        btn.textContent = 'Login Sync';
+        btn.className = 'px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer';
+        btn.title = 'Masuk untuk sinkronisasi otomatis HP & PC';
+      }
+    }
+
+    function initFirebase() {
+      if (!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'TEMPEL_API_KEY_ANDA_DI_SINI') {
+        isConfigReady = false;
+        setSaveStatus('local');
+        updateAuthButton();
+        return;
+      }
+
       try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          setSaveStatus('offline');
-          return;
-        }
-        const firebaseConfig = typeof __firebase_config === 'string'
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-
-        const app = initializeApp(firebaseConfig);
+        const app = initializeApp(FIREBASE_CONFIG);
         auth = getAuth(app);
-        db = getFirestore(app);
-
-        // Rule 3: Auth before queries
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+        db = getDatabase(app);
+        isConfigReady = true;
 
         onAuthStateChanged(auth, (user) => {
           currentUser = user;
-          if (!currentUser) return;
-          subscribeToCloudState();
+          updateAuthButton();
+
+          if (unsubscribeRtdb) {
+            unsubscribeRtdb();
+            unsubscribeRtdb = null;
+          }
+
+          if (currentUser) {
+            subscribeToRealtimeDb();
+          } else {
+            setSaveStatus('local');
+          }
         });
       } catch (err) {
         console.error("Firebase init error:", err);
-        setSaveStatus('offline');
+        setSaveStatus('error');
       }
     }
 
-    function subscribeToCloudState() {
+    function subscribeToRealtimeDb() {
       if (!db || !currentUser) return;
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      const userDataRef = ref(db, `users/${currentUser.uid}/utbk_progress`);
 
-      // Rule 1: Strict Path
-      const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'utbk_progress', 'main_state');
-      unsubscribeSnapshot = onSnapshot(
-        docRef,
-        (snap) => {
-          if (snap.exists()) {
-            const data = snap.data();
+      unsubscribeRtdb = onValue(
+        userDataRef,
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const data = snapshot.val();
             isRemoteUpdating = true;
-            if (Array.isArray(data.topics) && data.topics.length > 0) {
-              state.topics = data.topics;
+            if (data.topics) {
+              const arr = Array.isArray(data.topics) ? data.topics : Object.values(data.topics);
+              if (arr.length > 0) state.topics = arr;
             }
             if (data.dailyLogs && typeof data.dailyLogs === 'object') {
               state.dailyLogs = data.dailyLogs;
             }
             isRemoteUpdating = false;
+            saveLocalState();
             renderAll();
             setSaveStatus('saved');
           } else {
-            // Simpan baseline pertama kali ke cloud
+            // Database masih kosong (null): unggah data lokal saat ini sebagai data awal
             saveStateToCloud(true);
           }
         },
         (error) => {
-          console.error("Firestore onSnapshot error:", error);
-          setSaveStatus('offline');
+          console.error("Realtime Database read error:", error);
+          setSaveStatus('error');
+          if (error.code === 'PERMISSION_DENIED') {
+            showToast('Akses ditolak Rules Firebase. Cek UID di tab Rules.', 'error');
+          }
         }
       );
     }
@@ -1043,31 +1122,40 @@
 
     function triggerAutoSave() {
       recordTodayLog();
+      saveLocalState();
       if (isRemoteUpdating) return;
+
+      if (!db || !currentUser) {
+        setSaveStatus('local');
+        return;
+      }
+
       setSaveStatus('saving');
       clearTimeout(saveTimeout);
       saveTimeout = setTimeout(() => {
         saveStateToCloud(false);
-      }, 350);
+      }, 300);
     }
 
     async function saveStateToCloud(silent = false) {
       if (!db || !currentUser) {
-        setSaveStatus('offline');
+        setSaveStatus('local');
         return;
       }
       try {
-        const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'utbk_progress', 'main_state');
-        await setDoc(docRef, {
+        const userDataRef = ref(db, `users/${currentUser.uid}/utbk_progress`);
+        await set(userDataRef, {
           topics: state.topics,
           dailyLogs: state.dailyLogs,
           updatedAt: new Date().toISOString()
         });
         setSaveStatus('saved');
       } catch (err) {
-        console.error("Gagal menyimpan ke Firestore:", err);
-        setSaveStatus('offline');
-        if (!silent) showToast('Gagal sinkron ke cloud, perubahan tetap aktif di sesi ini.', 'error');
+        console.error("Gagal menyimpan ke Realtime Database:", err);
+        setSaveStatus('error');
+        if (!silent) {
+          showToast('Gagal sinkron ke cloud, perubahan tetap tersimpan lokal.', 'error');
+        }
       }
     }
 
@@ -1120,10 +1208,8 @@
       const todayIso = getTodayIso();
       const todayOffset = isoToDayOffset(todayIso);
 
-      // Format tanggal hari ini di header
       document.getElementById('todayDateLabel').textContent = `Tanggal Sistem: ${formatDateFromOffset(todayOffset)}`;
 
-      // Sisa hari sebelum 1 April 2027 (jika 22 Des 2026: DAY_APR1(219) - DAY_DES22(119) = 100 -> 99 hari sebelum 1 April)
       const daysBeforeApr1 = Math.max(0, (DAY_APR1 - todayOffset) - 1);
       const daysToFeb28 = Math.max(0, DAY_FEB28 - todayOffset);
       const daysBeforeJan1 = (DAY_JAN1 - todayOffset) - 1;
@@ -1141,7 +1227,6 @@
         document.getElementById('cdNatSub').textContent = 'sebelum 1 Jan 2027';
       }
 
-      // KPI Live
       document.getElementById('kpiMasteredCount').textContent = stats.activeDone;
       document.getElementById('kpiTotalCount').textContent = `/ ${stats.activeTotal}`;
       document.getElementById('kpiMasteredPct').textContent = `${formatNum(stats.activePct, 1)}%`;
@@ -1152,7 +1237,6 @@
       document.getElementById('kpiEffectiveLeft').textContent = stats.effLeft;
       document.getElementById('tabChecklistCount').textContent = `${stats.rawDone}/${stats.rawTotal}`;
 
-      // Laju minimal dibutuhkan sebelum 1 Maret 2027 & sebelum 1 April 2027
       const rateBeforeMar = daysToFeb28 > 0 ? stats.activeLeft / daysToFeb28 : stats.activeLeft;
       const rateBeforeApr = daysBeforeApr1 > 0 ? stats.activeLeft / daysBeforeApr1 : stats.activeLeft;
 
@@ -1243,14 +1327,12 @@
       const stats = computeStats();
       const isPct = state.unit === 'percent';
 
-      // 1. Titik historis tetap
       const pointsMap = new Map();
       pointsMap.set(DAY_START, { x: DAY_START, done: 0, total: 30, pct: 0.0, note: 'Awal belajar mandiri' });
       pointsMap.set(DAY_OKT19, { x: DAY_OKT19, done: 4, total: 30, pct: 13.3, note: 'Fase fondasi (4/30)' });
       pointsMap.set(DAY_NOV22, { x: DAY_NOV22, done: 24, total: 105, pct: 22.9, note: 'Laju 0,59/hari (24/105)' });
       pointsMap.set(DAY_DES22, { x: DAY_DES22, done: 59, total: 137, pct: 43.1, note: 'Baseline 22 Des 2026 (59/137)' });
 
-      // 2. Masukkan log harian tersimpan
       Object.entries(state.dailyLogs).forEach(([iso, log]) => {
         const dayOff = isoToDayOffset(iso);
         if (dayOff >= DAY_DES22) {
@@ -1266,7 +1348,6 @@
         }
       });
 
-      // 3. Pastikan titik hari ini selalu sinkron dengan state checklist live
       const todayOff = Math.max(DAY_DES22, isoToDayOffset(getTodayIso()));
       pointsMap.set(todayOff, {
         x: todayOff,
@@ -1278,8 +1359,6 @@
 
       const actualSeries = Array.from(pointsMap.values()).sort((a, b) => a.x - b.x);
       const lastPoint = actualSeries[actualSeries.length - 1];
-
-      // 4. Hitung proyeksi dari titik terakhir
       const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, state.rate);
 
       const datasets = [
@@ -1377,7 +1456,6 @@
         }
       });
 
-      // Update output estimasi simulator
       document.getElementById('rateValueDisplay').textContent = `${formatNum(state.rate, 2)} /hari`;
       document.getElementById('outDateLinear').textContent = proj.linearFinishDay !== null ? formatDateFromOffset(proj.linearFinishDay) : '> Jul 2027';
       document.getElementById('outDateSigmoid').textContent = proj.sigmoidFinishDay !== null ? formatDateFromOffset(proj.sigmoidFinishDay) : '> Jul 2027';
@@ -1491,7 +1569,7 @@
         ch.remainingItems.forEach(item => {
           const li = document.createElement('li');
           li.className = 'flex items-start gap-2 py-1 border-b border-slate-200/60 last:border-0';
-          li.innerHTML = `<span class="text-amber-500 mt-0.5">&bull;</span><span>${item.title}</span>`;
+          li.innerHTML = `<span class="text-amber-500 mt-0.5">•</span><span>${item.title}</span>`;
           ul.appendChild(li);
         });
       }
@@ -1499,7 +1577,6 @@
 
     function renderMasteryCharts() {
       const stats = computeStats();
-      // 1. Donut Chart
       const dCanvas = document.getElementById('masteryDonutChart');
       if (dCanvas) {
         if (donutChart) donutChart.destroy();
@@ -1525,7 +1602,6 @@
         });
       }
 
-      // 2. Stacked Horizontal Bar Chart
       const sCanvas = document.getElementById('masteryStackedChart');
       if (sCanvas) {
         if (stackedChart) stackedChart.destroy();
@@ -1592,7 +1668,6 @@
         const chPct = chTotal > 0 ? (chDone / chTotal) * 100 : 0;
         const isExpanded = state.expandedChapters.has(chName);
 
-        // Kelompokkan berdasarkan sub-grup
         const groupsMap = new Map();
         filteredItems.forEach(item => {
           if (!groupsMap.has(item.group)) groupsMap.set(item.group, []);
@@ -1602,12 +1677,11 @@
         const card = document.createElement('div');
         card.className = 'bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden';
 
-        // Header Bab
         const header = document.createElement('div');
         header.className = 'px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 cursor-pointer select-none';
         header.innerHTML = `
           <div class="flex items-center gap-3">
-            <span class="text-slate-400 font-mono text-xs transition-transform ${isExpanded ? 'rotate-90' : ''}">&#9654;</span>
+            <span class="text-slate-400 font-mono text-xs transition-transform ${isExpanded ? 'rotate-90' : ''}">▶</span>
             <div>
               <h3 class="text-sm sm:text-base font-bold text-slate-900">${chName}</h3>
               <div class="text-xs text-slate-500 font-mono">${chDone}/${chTotal} sub-topik (${formatNum(chPct, 1)}%)</div>
@@ -1626,7 +1700,6 @@
         });
         card.appendChild(header);
 
-        // Body Sub-grup & Item
         if (isExpanded) {
           const body = document.createElement('div');
           body.className = 'p-4 sm:p-5 space-y-5';
@@ -1640,7 +1713,6 @@
             const groupBox = document.createElement('div');
             groupBox.className = 'border border-slate-200 rounded-xl overflow-hidden';
 
-            // Header Sub-grup dengan Checkbox Pilih Semua
             const gHeader = document.createElement('div');
             gHeader.className = 'px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2';
             const gLabel = document.createElement('label');
@@ -1670,7 +1742,6 @@
             gHeader.appendChild(gBadge);
             groupBox.appendChild(gHeader);
 
-            // Daftar Item
             const ul = document.createElement('div');
             ul.className = 'divide-y divide-slate-100';
             items.forEach(item => {
@@ -1755,7 +1826,7 @@
           el.innerHTML = `
             <div class="min-w-0">
               <div class="text-xs sm:text-sm font-medium text-slate-800">${item.title}</div>
-              <div class="text-[11px] text-emerald-700 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} &bull; ${item.group}</div>
+              <div class="text-[11px] text-emerald-700 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} • ${item.group}</div>
             </div>
           `;
           const btn = document.createElement('button');
@@ -1781,7 +1852,7 @@
           el.innerHTML = `
             <div class="min-w-0">
               <div class="text-xs sm:text-sm font-medium text-slate-800">${item.title}</div>
-              <div class="text-[11px] text-amber-800 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} &bull; ${item.group}</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} • ${item.group}</div>
             </div>
           `;
           const btn = document.createElement('button');
@@ -1841,6 +1912,61 @@
         });
       });
     }
+
+    // Modal Login Sync Events
+    const authModal = document.getElementById('authModal');
+    const authErrorBox = document.getElementById('authErrorBox');
+
+    function openAuthModal() {
+      authErrorBox.classList.add('hidden');
+      authModal.classList.remove('hidden');
+      authModal.classList.add('flex');
+      document.getElementById('authEmailInput').focus();
+    }
+    function closeAuthModal() {
+      authModal.classList.add('hidden');
+      authModal.classList.remove('flex');
+    }
+
+    document.getElementById('authActionBtn').addEventListener('click', async () => {
+      if (!isConfigReady) {
+        showToast('Isi apiKey Firebase di index.html terlebih dahulu.', 'error');
+        return;
+      }
+      if (currentUser) {
+        await signOut(auth);
+        showToast('Keluar dari sinkronisasi cloud.', 'info');
+      } else {
+        openAuthModal();
+      }
+    });
+
+    document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+    document.getElementById('cancelAuthModalBtn').addEventListener('click', closeAuthModal);
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPasswordInput').value;
+      const submitBtn = document.getElementById('submitAuthBtn');
+
+      authErrorBox.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Memproses...';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        document.getElementById('authPasswordInput').value = '';
+        closeAuthModal();
+        showToast('Berhasil masuk! Sinkronisasi real-time aktif.', 'success');
+      } catch (err) {
+        authErrorBox.textContent = `Gagal masuk: ${err.code || err.message}`;
+        authErrorBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Masuk & Sinkronkan';
+      }
+    });
 
     // Tab switching
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -2039,16 +2165,18 @@
     // =========================================================================
     // 9. INISIALISASI AWAL
     // =========================================================================
+    loadLocalState();
     populateChapterSelects();
     renderAll();
     initFirebase();
   </script>
+
   <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js');
-    });
-  }
-</script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js');
+      });
+    }
+  </script>
 </body>
 </html>
