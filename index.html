@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Progres Matematika UTBK (PK)</title>
+
+  <!-- Konfigurasi PWA -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="UTBK PK" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Styling kustom ringan untuk slider dan scrollbar */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- Toast Notifikasi Non-Blocking -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= CONTAINER UTAMA ================= -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-6">
+
+    <!-- ================= 1. HEADER & STATUS AUTO-SAVE ================= -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+              UTBK-SNBT 2027
+            </span>
+            <span id="todayDateLabel" class="text-xs font-mono text-slate-500"></span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1.5">
+            Dashboard Progres Matematika UTBK (PK)
+          </h1>
+        </div>
+
+        <!-- Status Auto-Save & Tombol Aksi Data -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Indikator Auto-Save -->
+          <div id="saveStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+            <span id="saveStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="saveStatusText">Tersimpan otomatis ✓</span>
+            <span id="saveTimeText" class="font-mono text-[11px] text-emerald-600"></span>
+          </div>
+
+          <!-- Tombol Export / Import / Reset -->
+          <button id="exportJsonBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer">
+            Export JSON
+          </button>
+          <button id="importJsonBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors cursor-pointer">
+            Import JSON
+          </button>
+          <input id="importFileInput" type="file" accept=".json" class="hidden" />
+          <button id="resetBaselineBtn" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition-colors cursor-pointer">
+            Reset Baseline
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= BANNER COUNTDOWN & KPI LIVE ================= -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 pt-4 border-t border-slate-100">
+        <!-- Kartu Utama Menonjol: Hari Tersisa Sebelum April 2027 -->
+        <div class="xl:col-span-4 p-4 rounded-xl bg-gradient-to-br from-blue-700 to-slate-900 text-white shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-200">
+              Hari Tersisa Sebelum April 2027
+            </span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/15 text-blue-100">
+              1 Apr 2027
+            </span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="cdAprilDays" class="text-3xl sm:text-4xl font-mono font-bold tracking-tight">--</span>
+            <span class="text-sm text-blue-100 font-medium">hari tersisa</span>
+          </div>
+          <div class="mt-2.5 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs text-blue-100">
+            <span>Target tuntas materi (28 Feb 2027):</span>
+            <span id="cdFebDays" class="font-mono font-semibold text-amber-300">-- hari</span>
+          </div>
+        </div>
+
+        <!-- Kartu Sekunder: NAT Test (1 Jan 2027) -->
+        <div class="xl:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            NAT Test (1 Jan 2027)
+          </div>
+          <div class="mt-2">
+            <div id="cdNatValue" class="text-2xl font-mono font-bold text-slate-900">--</div>
+            <div id="cdNatSub" class="text-xs text-slate-500 mt-0.5">hari sebelum 1 Jan</div>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-400 font-mono">
+            Milestone Ujian Bahasa
+          </div>
+        </div>
+
+        <!-- KPI Live 1: Total Dikuasai -->
+        <div class="xl:col-span-2 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+            Sudah Dikuasai
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpiMasteredCount" class="text-2xl font-mono font-bold text-emerald-900">59</span>
+            <span id="kpiTotalCount" class="text-xs font-mono text-emerald-700">/ 137</span>
+          </div>
+          <div class="mt-2 space-y-1">
+            <div class="flex justify-between text-xs font-mono font-semibold text-emerald-800">
+              <span id="kpiMasteredPct">43,1%</span>
+              <span id="kpiDedupTag" class="text-[10px] font-sans font-normal text-emerald-700">Mentah</span>
+            </div>
+            <div class="w-full h-1.5 bg-emerald-200 rounded-full overflow-hidden">
+              <div id="kpiMasteredBar" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 43.1%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Live 2: Total Belum Dikuasai -->
+        <div class="xl:col-span-2 p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wide text-amber-800">
+            Belum Dikuasai
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpiUnmasteredCount" class="text-2xl font-mono font-bold text-amber-900">78</span>
+            <span class="text-xs text-amber-700">sub-topik</span>
+          </div>
+          <div class="mt-2 text-xs text-amber-800/90">
+            Sisa efektif (non-duplikat): <span id="kpiEffectiveLeft" class="font-mono font-semibold">70</span>
+          </div>
+        </div>
+
+        <!-- KPI Live 3: Laju Minimal Dibutuhkan -->
+        <div class="xl:col-span-2 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
+          <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Laju Minimal Dibutuhkan
+          </div>
+          <div class="mt-2 space-y-1.5">
+            <div class="flex items-baseline justify-between">
+              <span class="text-[11px] text-slate-500">Tuntas 1 Mar:</span>
+              <span id="kpiRateMar" class="font-mono text-sm font-bold text-blue-700">--/hari</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-[11px] text-slate-500">Tuntas 1 Apr:</span>
+              <span id="kpiRateApr" class="font-mono text-sm font-bold text-slate-800">--/hari</span>
+            </div>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-400">
+            Otomatis ikut sisa checklist
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= 2. NAVIGASI 3 TAB UTAMA ================= -->
+    <nav class="bg-white border border-slate-200 rounded-xl p-1.5 shadow-sm flex flex-col sm:flex-row gap-1.5" role="tablist">
+      <button
+        data-tab="analytics"
+        type="button"
+        class="tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer bg-blue-700 text-white shadow-sm"
+      >
+        1. Analitik &amp; Grafik Peningkatan
+      </button>
+      <button
+        data-tab="checklist"
+        type="button"
+        class="tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:bg-slate-100"
+      >
+        2. Checklist Interaktif (<span id="tabChecklistCount">59/137</span>)
+      </button>
+      <button
+        data-tab="mastery"
+        type="button"
+        class="tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:bg-slate-100"
+      >
+        3. Dashboard Penguasaan (Sudah vs Belum)
+      </button>
+    </nav>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 1: ANALITIK & GRAFIK PENINGKATAN                                    -->
+    <!-- ======================================================================= -->
+    <section id="tab-analytics" class="tab-panel space-y-6">
+      <!-- Panel Grafik Garis Dinamis & Simulator -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">
+              Grafik Garis Peningkatan Dinamis &amp; Proyeksi (Agu 2026 – Apr 2027)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Setiap perubahan pada checklist langsung memperbarui titik terkini, log harian, dan kurva proyeksi secara real-time.
+            </p>
+          </div>
+
+          <!-- Toggle Mode Grafik: Persentase vs Jumlah Sub-topik -->
+          <div class="inline-flex rounded-lg border border-slate-200 p-1 bg-slate-100 self-start">
+            <button id="unitPercentBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">
+              Persentase (%)
+            </button>
+            <button id="unitCountBtn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">
+              Jumlah Sub-topik
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <!-- Canvas Grafik Garis -->
+          <div class="xl:col-span-8 w-full">
+            <div class="relative w-full h-[340px] sm:h-[420px]">
+              <canvas id="progressLineChart"></canvas>
+            </div>
+            <!-- Legenda -->
+            <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500 border-t border-slate-100 pt-3">
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-0.5 bg-blue-700"></span>
+                <span>Progres Aktual &amp; Log Harian</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-0.5 border-t-2 border-dashed border-emerald-600"></span>
+                <span>Proyeksi Linier</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-0.5 border-t-2 border-dotted border-amber-600"></span>
+                <span>Proyeksi Sigmoid (Thurstone)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="inline-block w-2 h-3 border-l border-dashed border-slate-400"></span>
+                <span>Milestone (1 Jan, 28 Feb, 1 Apr)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kontrol Interaktif -->
+          <div class="xl:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <!-- Model Proyeksi -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                Model Proyeksi
+              </label>
+              <div class="grid grid-cols-3 gap-1 bg-slate-200/70 p-1 rounded-lg">
+                <button data-model="linear" class="model-btn px-2 py-1.5 text-xs font-semibold rounded-md text-slate-600 cursor-pointer">
+                  Linier
+                </button>
+                <button data-model="sigmoid" class="model-btn px-2 py-1.5 text-xs font-semibold rounded-md text-slate-600 cursor-pointer">
+                  Sigmoid
+                </button>
+                <button data-model="both" class="model-btn px-2 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer">
+                  Keduanya
+                </button>
+              </div>
+            </div>
+
+            <!-- Slider Simulasi Laju Belajar -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="rateSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Simulasi Laju Belajar
+                </label>
+                <span id="rateValueDisplay" class="font-mono text-sm font-bold text-blue-700">1,17 /hari</span>
+              </div>
+              <input id="rateSlider" type="range" min="0.50" max="2.50" step="0.01" value="1.17" class="w-full" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
+                <span>0,50</span>
+                <span>1,50</span>
+                <span>2,50</span>
+              </div>
+
+              <!-- Preset Cepat -->
+              <div class="grid grid-cols-3 gap-1.5 mt-3">
+                <button type="button" data-rate="0.85" class="preset-btn py-1.5 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 cursor-pointer">
+                  0,85 /hari
+                </button>
+                <button type="button" data-rate="1.17" class="preset-btn py-1.5 px-2 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[11px] font-semibold text-blue-800 cursor-pointer">
+                  1,17 (Nov-Des)
+                </button>
+                <button type="button" data-rate="1.50" class="preset-btn py-1.5 px-2 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-700 cursor-pointer">
+                  1,50 /hari
+                </button>
+              </div>
+            </div>
+
+            <!-- Toggle Koreksi Duplikasi -->
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-slate-800">Koreksi Duplikasi</div>
+                <div id="dedupDesc" class="text-[11px] text-slate-500">Mengabaikan 8 item duplikat antar bab</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input id="dedupToggle" type="checkbox" class="sr-only peer" />
+                <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-700"></div>
+              </label>
+            </div>
+
+            <!-- Output Estimasi Dinamis -->
+            <div class="pt-3 border-t border-slate-200 space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Estimasi Tanggal Selesai 100%
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="text-[11px] text-slate-500">Model Linier</div>
+                  <div id="outDateLinear" class="font-mono text-xs font-bold text-emerald-700 mt-0.5">-</div>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div class="text-[11px] text-slate-500">Model Sigmoid</div>
+                  <div id="outDateSigmoid" class="font-mono text-xs font-bold text-amber-700 mt-0.5">-</div>
+                </div>
+              </div>
+              <div id="outStatusBox" class="p-3 rounded-lg border text-xs font-medium">
+                <div id="outStatusText" class="font-mono font-semibold">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Grafik Batang Distribusi per Bab -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">
+            Distribusi Penguasaan per Kelompok Bab
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Klik pada batang grafik untuk melihat daftar materi tersisa di bab tersebut dan melompat langsung ke Tab Checklist.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 w-full">
+            <div class="relative w-full h-[300px] sm:h-[320px]">
+              <canvas id="chapterBarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Detail Bab Terpilih -->
+          <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Bab Terpilih</div>
+                <h3 id="detailChapterTitle" class="text-sm sm:text-base font-bold text-slate-900 mt-0.5">-</h3>
+              </div>
+              <span id="detailChapterPct" class="font-mono text-sm font-bold px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800">
+                0,0%
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2 rounded-lg bg-white border border-slate-200">
+                <div class="text-[11px] text-slate-500">Dikuasai</div>
+                <div id="detailChapterDone" class="font-mono text-base font-bold text-emerald-700">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-slate-200">
+                <div class="text-[11px] text-slate-500">Belum</div>
+                <div id="detailChapterLeft" class="font-mono text-base font-bold text-amber-700">0</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-slate-200">
+                <div class="text-[11px] text-slate-500">Total</div>
+                <div id="detailChapterTotal" class="font-mono text-base font-bold text-slate-800">0</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                Materi Tersisa pada Bab Ini
+              </div>
+              <ul id="detailChapterRemainingList" class="space-y-1.5 text-xs text-slate-700 max-h-44 overflow-y-auto custom-scroll pr-1"></ul>
+            </div>
+
+            <button
+              id="jumpToChecklistBtn"
+              type="button"
+              class="w-full py-2 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Buka Bab Ini di Checklist Interaktif &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 2: CHECKLIST INTERAKTIF (SUMBER DATA UTAMA)                         -->
+    <!-- ======================================================================= -->
+    <section id="tab-checklist" class="tab-panel hidden space-y-5">
+      <!-- Toolbar Pencarian, Filter & Tambah Materi -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Search Bar -->
+          <div class="md:col-span-5">
+            <input
+              id="checklistSearch"
+              type="text"
+              placeholder="Cari sub-topik, grup, atau kata kunci..."
+              class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          <!-- Filter Bab -->
+          <div class="md:col-span-4">
+            <select
+              id="checklistChapterFilter"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Semua Bab (6 Kelompok)</option>
+            </select>
+          </div>
+          <!-- Filter Status -->
+          <div class="md:col-span-3">
+            <select
+              id="checklistStatusFilter"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="all">Semua Status</option>
+              <option value="checked">Sudah Dikuasai</option>
+              <option value="unchecked">Belum Dikuasai</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center gap-2">
+            <button id="expandAllBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+              Buka Semua
+            </button>
+            <button id="collapseAllBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+              Tutup Semua
+            </button>
+          </div>
+
+          <button
+            id="openAddModalBtn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            + Tambah Materi Baru
+          </button>
+        </div>
+      </div>
+
+      <!-- Kontainer Daftar Hierarkis Checklist -->
+      <div id="checklistContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- TAB 3: DASHBOARD PENGUASAAN (SUDAH DIKUASAI VS BELUM DIKUASAI)          -->
+    <!-- ======================================================================= -->
+    <section id="tab-mastery" class="tab-panel hidden space-y-6">
+      <!-- Bagian Atas: Donut Chart + Stacked Horizontal Bar Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-1">Rasio Penguasaan Keseluruhan</h2>
+          <p class="text-xs text-slate-500 mb-4">Perbandingan total materi sudah vs belum dikuasai.</p>
+          <div class="relative flex-1 min-h-[240px]">
+            <canvas id="masteryDonutChart"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 mb-1">Komposisi Penguasaan per Bab</h2>
+          <p class="text-xs text-slate-500 mb-4">Visualisasi tumpuk (stacked) jumlah materi sudah dikuasai dan tersisa di tiap bab.</p>
+          <div class="relative flex-1 min-h-[240px]">
+            <canvas id="masteryStackedChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Papan Perbandingan -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+        <input
+          id="boardSearch"
+          type="text"
+          placeholder="Cari materi pada papan perbandingan..."
+          class="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+        <select
+          id="boardChapterFilter"
+          class="sm:w-72 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        >
+          <option value="all">Semua Bab (6 Kelompok)</option>
+        </select>
+      </div>
+
+      <!-- Papan 2 Kolom Berdampingan (Side-by-Side Board) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Kolom Kiri (Emerald): Sudah Dikuasai -->
+        <div class="bg-white border border-emerald-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-emerald-50 border-b border-emerald-200 px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <h3 class="text-sm font-bold text-emerald-900">Seluruh Materi Sudah Dikuasai</h3>
+            </div>
+            <span id="boardMasteredBadge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
+              0
+            </span>
+          </div>
+          <div id="boardMasteredList" class="p-4 space-y-2 max-h-[560px] overflow-y-auto custom-scroll"></div>
+        </div>
+
+        <!-- Kolom Kanan (Amber/Slate): Belum Dikuasai -->
+        <div class="bg-white border border-amber-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-amber-50 border-b border-amber-200 px-5 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <h3 class="text-sm font-bold text-amber-900">Seluruh Materi Belum Dikuasai</h3>
+            </div>
+            <span id="boardUnmasteredBadge" class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">
+              0
+            </span>
+          </div>
+          <div id="boardUnmasteredList" class="p-4 space-y-2 max-h-[560px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ================= MODAL TAMBAH MATERI BARU ================= -->
+  <div id="addTopicModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Tambah Materi Baru</h3>
+        <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-slate-600 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Bab Utama</label>
+          <select id="newTopicChapter" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sub-grup</label>
+          <input id="newTopicGroup" type="text" placeholder="Contoh: Materi Tambahan" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sub-topik</label>
+          <input id="newTopicTitle" type="text" placeholder="Contoh: Persamaan Lingkaran Analitik" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+          <input id="newTopicChecked" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+          <span>Tandai langsung sebagai Sudah Dikuasai</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+        <button id="cancelAddModalBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          Batal
+        </button>
+        <button id="confirmAddTopicBtn" type="button" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer">
+          Simpan Materi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL KONFIRMASI RESET BASELINE ================= -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Reset ke Baseline 22 Des 2026?</h3>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        Tindakan ini akan mengembalikan seluruh 137 sub-topik ke status awal (59 dikuasai, 78 belum dikuasai) dan menghapus log perubahan harian setelah baseline.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          Batal
+        </button>
+        <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+          Ya, Reset Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCRIPT APLIKASI (ES MODULE + FIREBASE) ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. DATA BASELINE EKSAK (137 SUB-TOPIK: 59 CHECKED, 78 UNCHECKED, 8 DUPLIKAT)
+    // =========================================================================
+    function createBaselineTopics() {
+      const raw = [
+        // 1. Aljabar Dan Fungsi (36 checked, 8 unchecked = 44)
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Operasi Perkalian Matriks", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Transpose Matriks", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Matriks NonSingular", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Matriks Determinan ordo 2²", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Matriks Determinan ordo 3³", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Matriks", title: "Matriks Invers ordo 2²", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Fungsi kuadrat sumbu simetri", checked: false, isDuplicate: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Fungsi Komposisi", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Fungsi Invers", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Notasi Fungsi", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Gradien", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Persamaan Garis", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Nilai Optimum dan maksimum luasan", checked: false, isDuplicate: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "FPB & KPK", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Pertidaksamaan aljabar", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Substitusi Variable", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Eksponen", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Logaritma", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Diagram venn", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Diskriminan & Teorema Vieta", checked: false },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Operasi Simbol Baru", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi & Aljabar Inti", title: "Simplify Expressions (Quotients Of Monomials)", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Himpunan", title: "Sifat Sifat Himpunan", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Himpunan", title: "Himpunan Bagian dan Kuasa", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Himpunan", title: "Himpunan Irisan dan Gabungan", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Himpunan", title: "Himpunan Komplemen dan selisih", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Linear", title: "PLSV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Linear", title: "PLDV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Linear", title: "SPLDV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Linear", title: "SPLTV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Linear", title: "Nilai Mutlak", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Pertidaksamaan Linear", title: "PtLSV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Pertidaksamaan Linear", title: "SPtLDV", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Pertidaksamaan Linear", title: "SPtL", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Kuadrat", title: "Metode Kuadrat Sempurna", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Persamaan Kuadrat", title: "Metode Pemfaktoran", checked: true },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi Kuadrat", title: "Grafik fungsi Kuadrat", checked: false },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi Kuadrat", title: "Sumbu Simetri", checked: false },
+        { ch: "Aljabar Dan Fungsi", grp: "Fungsi Kuadrat", title: "Nilai Optimum", checked: false },
+
+        { ch: "Aljabar Dan Fungsi", grp: "Perbandingan", title: "Konsep Perbandingan", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Perbandingan", title: "Menentukan dua besaran", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Perbandingan", title: "Perbandingan senilai", checked: true },
+        { ch: "Aljabar Dan Fungsi", grp: "Perbandingan", title: "Perbandingan berbalik nilai", checked: false },
+        { ch: "Aljabar Dan Fungsi", grp: "Perbandingan", title: "Perbandingan bertingkat", checked: false },
+
+        // 2. Geometri (17 checked, 23 unchecked = 40)
+        { ch: "Geometri", grp: "Dasar & Sudut", title: "Analisis garis dan Sudut", checked: true },
+
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Hipotenusa", checked: true },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Siku-Siku A&B", checked: true },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Klasifikasi Segitiga", checked: true },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Triple Pythagoras", checked: false },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Garis tinggi Hipotenusa", checked: true },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Bangun datar & Garis bantu", checked: true },
+        { ch: "Geometri", grp: "Teorema Pythagoras Fundamental", title: "Geometri Coordinat (Kartesius)", checked: true },
+
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Sifat-Sifat Segitiga", checked: true },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Sifat-Sifat Segiempat", checked: true },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Keliling Segitiga", checked: true },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Keliling Segiempat", checked: false },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Luas Segitiga", checked: true },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Luas Segiempat", checked: false },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Tinggi Segitiga", checked: true },
+        { ch: "Geometri", grp: "Geometri bidang datar", title: "Perbandingan luas", checked: false },
+
+        { ch: "Geometri", grp: "Kesebangunan", title: "Kesebangunan dan Kekongruenan", checked: false },
+
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Sudut pusat", checked: false },
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Sudut keliling", checked: false },
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Juring", checked: false },
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Tembereng", checked: false },
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Garis singgung", checked: false },
+        { ch: "Geometri", grp: "Lingkaran dan Unsur-unsurnya", title: "Busur & tali Busur", checked: false },
+
+        { ch: "Geometri", grp: "Trigonometri", title: "Perbandingan siku-siku", checked: false },
+        { ch: "Geometri", grp: "Trigonometri", title: "Sinus Cosinus", checked: false },
+        { ch: "Geometri", grp: "Trigonometri", title: "Luas Segitiga (Trigonometri)", checked: false },
+
+        { ch: "Geometri", grp: "Bidang Kartesius", title: "Titik Kartesius", checked: true },
+        { ch: "Geometri", grp: "Bidang Kartesius", title: "Jarak antar titik", checked: true },
+        { ch: "Geometri", grp: "Bidang Kartesius", title: "Garis Coordinat KS", checked: true },
+
+        { ch: "Geometri", grp: "Persamaan Garis Lurus", title: "Gradient garis", checked: true },
+        { ch: "Geometri", grp: "Persamaan Garis Lurus", title: "Melalui 1 titik & 2 titik", checked: true },
+        { ch: "Geometri", grp: "Persamaan Garis Lurus", title: "Menentukan Persamaan GL", checked: false, isDuplicate: true },
+        { ch: "Geometri", grp: "Persamaan Garis Lurus", title: "Persamaan Garis Sejajar", checked: false },
+        { ch: "Geometri", grp: "Persamaan Garis Lurus", title: "Persamaan Garis Tegak Lurus", checked: false },
+
+        { ch: "Geometri", grp: "Transformasi Geometri", title: "Translasi", checked: false },
+        { ch: "Geometri", grp: "Transformasi Geometri", title: "Refleksi", checked: false },
+        { ch: "Geometri", grp: "Transformasi Geometri", title: "Rotasi", checked: false },
+        { ch: "Geometri", grp: "Transformasi Geometri", title: "Dilatasi", checked: false },
+
+        { ch: "Geometri", grp: "Geometri Ruang 3D", title: "Geometri ruang 3D", checked: false },
+        { ch: "Geometri", grp: "Geometri Ruang 3D", title: "Jarak Titik-Garis-Bidang", checked: false },
+
+        // 3. Statistika, Peluang dan Analisis Data (4 checked, 14 unchecked = 18)
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Pemusatan & Letak Data", title: "Mean, Median, Mode, Range", checked: true },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Pemusatan & Letak Data", title: "Kuartil Ganjil", checked: true },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Pemusatan & Letak Data", title: "Kuartil Genap + (Interpolasi Linear)", checked: true },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Pemusatan & Letak Data", title: "Desil, Persentil (Ganjil Genap + Interpolasi)", checked: true },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Pemusatan & Letak Data", title: "Transformasi Data", checked: false },
+
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Diagram Batang, Diagram Garis, Diagram Lingkaran", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Histogram, Poligon, Ogive", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Proporsi, rasio, Persentasi (baris/column)", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Outlier?", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Diagram Pencar (Positif, Negatif, Tidak Berkorelasi)", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Diagram Box Plot, Dot Plot", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Penyajian & Analisis Data", title: "Data Bivariat, Garis Best fit Linear, Kausalitas", checked: false },
+
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Kaidah Pencacahan dan Peluang", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Faktorial & Permutasi", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Kombinasi", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Peluang (Ruang, Titik, Kejadian, Komplemen, Frekuensi Harapan)", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Peluang Kejadian majemuk (irisan/gabungan & saling bebas)", checked: false },
+        { ch: "Statistika, Peluang dan Analisis Data", grp: "Kaidah Pencacahan & Peluang", title: "Peluang Bersyarat", checked: false },
+
+        // 4. Aritmatika, Teori Bilangan dan Logika Kuantitatif (2 checked, 21 unchecked = 23)
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Bilangan Asli, Cacah, Bulat, Rasional, Irasional, Real (Komutatif, Asosiatif, Distributif)", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Pecahan, Desimal, Persen Perbandingan dan Estimasi", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Paritas", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Bilangan Prima & Faktorisasi Prima", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Keterbagian & sisa bagi", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Akar", checked: true },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Eksponen (Teori Bilangan)", checked: true },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Bilangan dan Teori Bilangan", title: "Notasi Ilmiah", checked: false },
+
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Persentase, Diskon, Pajak, Bruto, Netto & Tara", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Rasio, Skala & Proporsi", checked: false, isDuplicate: true },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Laju Perubahan (Rates)", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Bunga Tunggal & Majemuk", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Model Pertumbuhan", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Peluruhan Eksponensial", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Aritmatika Sosial", title: "Anuitas", checked: false },
+
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Pola Bilangan Baris & Deret", title: "Pola Bertingkat, Periodik & Generalisasi", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Pola Bilangan Baris & Deret", title: "Deduksi Rasio, Suku Tengah, Deret Geometri Konvergen", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Pola Bilangan Baris & Deret", title: "Pantulan bola", checked: false },
+
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Logika Kuantitatif & Himpunan", title: "Himpunan & Diagram venn : Irisan, Gabungan, Selisih, Komplemen, Inklusi & Eksklusi", checked: false, isDuplicate: true },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Logika Kuantitatif & Himpunan", title: "Logika Deduktif : Majemuk, Negasi, Implikasi, Ekuivalensi, Kuantor", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Logika Kuantitatif & Himpunan", title: "Kesimpulan (Modus Ponens, Modus Tollens, Modus Silogisme)", checked: false },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Logika Kuantitatif & Himpunan", title: "Operasi Terdefinisi (Simbolik)", checked: false, isDuplicate: true },
+        { ch: "Aritmatika, Teori Bilangan dan Logika Kuantitatif", grp: "Logika Kuantitatif & Himpunan", title: "Penalaran Kuantitatif : Kecukupan data, Perbandingan Kuantitas & Majemuk", checked: false },
+
+        // 5. Kalkulus Fundamental (0 checked, 10 unchecked = 10)
+        { ch: "Kalkulus Fundamental", grp: "Limit Fungsi Aljabar", title: "Dasar Limit", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Limit Fungsi Aljabar", title: "Limit Tak Tentu", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Limit Fungsi Aljabar", title: "Limit Tak Hingga", checked: false },
+
+        { ch: "Kalkulus Fundamental", grp: "Diferensial", title: "Dasar Turunan", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Diferensial", title: "Lanjutan", checked: false },
+
+        { ch: "Kalkulus Fundamental", grp: "Aplikasi Turunan", title: "Gradient & Persamaan Garis Singgung Kurva", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Aplikasi Turunan", title: "Fungsi Naik & Turun", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Aplikasi Turunan", title: "Titik Stasioner & Nilai Optimasi", checked: false, isDuplicate: true },
+
+        { ch: "Kalkulus Fundamental", grp: "Integral Fungsi Aljabar", title: "Integral Tak tentu Basic", checked: false },
+        { ch: "Kalkulus Fundamental", grp: "Integral Fungsi Aljabar", title: "Integral Tentu Basic", checked: false },
+
+        // 6. Penalaran Kuantitatif (0 checked, 2 unchecked = 2)
+        { ch: "Penalaran Kuantitatif", grp: "Penalaran Kuantitatif", title: "Perbandingan dua kuantitas", checked: false, isDuplicate: true },
+        { ch: "Penalaran Kuantitatif", grp: "Penalaran Kuantitatif", title: "Probabilitas data", checked: false }
+      ];
+
+      return raw.map((item, idx) => ({
+        id: `t_${idx + 1}`,
+        chapter: item.ch,
+        group: item.grp,
+        title: item.title,
+        checked: item.checked,
+        isDuplicate: Boolean(item.isDuplicate)
+      }));
+    }
+
+    const CHAPTER_ORDER = [
+      "Aljabar Dan Fungsi",
+      "Geometri",
+      "Statistika, Peluang dan Analisis Data",
+      "Aritmatika, Teori Bilangan dan Logika Kuantitatif",
+      "Kalkulus Fundamental",
+      "Penalaran Kuantitatif"
+    ];
+
+    const CHAPTER_SHORT = {
+      "Aljabar Dan Fungsi": "Aljabar & Fungsi",
+      "Geometri": "Geometri",
+      "Statistika, Peluang dan Analisis Data": "Statistika & Peluang",
+      "Aritmatika, Teori Bilangan dan Logika Kuantitatif": "Aritmatika & Logika",
+      "Kalkulus Fundamental": "Kalkulus",
+      "Penalaran Kuantitatif": "Penalaran Kuantitatif"
+    };
+
+    // =========================================================================
+    // 2. UTILITAS TANGGAL & FORMAT
+    // =========================================================================
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    const BASE_DATE_UTC = Date.UTC(2026, 7, 25); // 25 Agu 2026
+
+    function toIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function isoToDayOffset(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return Math.round((Date.UTC(y, m - 1, d) - BASE_DATE_UTC) / MS_PER_DAY);
+    }
+
+    function formatDateFromOffset(offset) {
+      const d = new Date(BASE_DATE_UTC + Math.round(offset) * MS_PER_DAY);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    }
+
+    function formatNum(val, dec = 1) {
+      return Number(val).toFixed(dec).replace('.', ',');
+    }
+
+    function getTodayIso() {
+      return toIsoDate(new Date());
+    }
+
+    const DAY_START = isoToDayOffset("2026-08-25"); // 0
+    const DAY_OKT19 = isoToDayOffset("2026-10-19"); // 55
+    const DAY_NOV22 = isoToDayOffset("2026-11-22"); // 89
+    const DAY_DES22 = isoToDayOffset("2026-12-22"); // 119
+    const DAY_JAN1  = isoToDayOffset("2027-01-01"); // 129
+    const DAY_FEB28 = isoToDayOffset("2027-02-28"); // 187
+    const DAY_APR1  = isoToDayOffset("2027-04-01"); // 219
+
+    // =========================================================================
+    // 3. STATE APLIKASI & FIREBASE SETUP
+    // =========================================================================
+    const state = {
+      topics: createBaselineTopics(),
+      dailyLogs: {
+        // Riwayat harian: { "YYYY-MM-DD": { done, total, doneDedup, totalDedup } }
+      },
+      activeTab: 'analytics',
+      unit: 'percent',       // 'percent' | 'count'
+      model: 'both',         // 'linear' | 'sigmoid' | 'both'
+      rate: 1.17,
+      deduplicated: false,
+      selectedChapterName: CHAPTER_ORDER[0],
+      expandedChapters: new Set(CHAPTER_ORDER),
+      checklistSearch: '',
+      checklistChapter: 'all',
+      checklistStatus: 'all',
+      boardSearch: '',
+      boardChapter: 'all'
+    };
+
+    // Firebase variables
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let saveTimeout = null;
+    let isRemoteUpdating = false;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'utbk-pk-dashboard';
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-700 text-white'
+        : type === 'success'
+        ? 'bg-emerald-700 text-white'
+        : 'bg-slate-800 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium transition-opacity duration-300`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function setSaveStatus(status) {
+      const badge = document.getElementById('saveStatusBadge');
+      const dot = document.getElementById('saveStatusDot');
+      const text = document.getElementById('saveStatusText');
+      const timeEl = document.getElementById('saveTimeText');
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (status === 'saving') {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        text.textContent = 'Menyimpan...';
+      } else if (status === 'saved') {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'Tersimpan otomatis ✓';
+        timeEl.textContent = `(${timeStr})`;
+      } else if (status === 'offline') {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        text.textContent = 'Mode Lokal (Sesi Aktif)';
+        timeEl.textContent = `(${timeStr})`;
+      }
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          setSaveStatus('offline');
+          return;
+        }
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Rule 3: Auth before queries
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (!currentUser) return;
+          subscribeToCloudState();
+        });
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        setSaveStatus('offline');
+      }
+    }
+
+    function subscribeToCloudState() {
+      if (!db || !currentUser) return;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+      // Rule 1: Strict Path
+      const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'utbk_progress', 'main_state');
+      unsubscribeSnapshot = onSnapshot(
+        docRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            isRemoteUpdating = true;
+            if (Array.isArray(data.topics) && data.topics.length > 0) {
+              state.topics = data.topics;
+            }
+            if (data.dailyLogs && typeof data.dailyLogs === 'object') {
+              state.dailyLogs = data.dailyLogs;
+            }
+            isRemoteUpdating = false;
+            renderAll();
+            setSaveStatus('saved');
+          } else {
+            // Simpan baseline pertama kali ke cloud
+            saveStateToCloud(true);
+          }
+        },
+        (error) => {
+          console.error("Firestore onSnapshot error:", error);
+          setSaveStatus('offline');
+        }
+      );
+    }
+
+    function recordTodayLog() {
+      const stats = computeStats();
+      const todayIso = getTodayIso();
+      state.dailyLogs[todayIso] = {
+        done: stats.rawDone,
+        total: stats.rawTotal,
+        doneDedup: stats.effDone,
+        totalDedup: stats.effTotal
+      };
+    }
+
+    function triggerAutoSave() {
+      recordTodayLog();
+      if (isRemoteUpdating) return;
+      setSaveStatus('saving');
+      clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        saveStateToCloud(false);
+      }, 350);
+    }
+
+    async function saveStateToCloud(silent = false) {
+      if (!db || !currentUser) {
+        setSaveStatus('offline');
+        return;
+      }
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'utbk_progress', 'main_state');
+        await setDoc(docRef, {
+          topics: state.topics,
+          dailyLogs: state.dailyLogs,
+          updatedAt: new Date().toISOString()
+        });
+        setSaveStatus('saved');
+      } catch (err) {
+        console.error("Gagal menyimpan ke Firestore:", err);
+        setSaveStatus('offline');
+        if (!silent) showToast('Gagal sinkron ke cloud, perubahan tetap aktif di sesi ini.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 4. PERHITUNGAN STATISTIK, COUNTDOWN & PROYEKSI
+    // =========================================================================
+    function computeStats() {
+      const rawTotal = state.topics.length;
+      const rawDone = state.topics.filter(t => t.checked).length;
+      const rawLeft = rawTotal - rawDone;
+
+      const nonDupTopics = state.topics.filter(t => !t.isDuplicate);
+      const effTotal = nonDupTopics.length;
+      const effDone = nonDupTopics.filter(t => t.checked).length;
+      const effLeft = effTotal - effDone;
+
+      const activeTotal = state.deduplicated ? effTotal : rawTotal;
+      const activeDone = state.deduplicated ? effDone : rawDone;
+      const activeLeft = activeTotal - activeDone;
+      const activePct = activeTotal > 0 ? (activeDone / activeTotal) * 100 : 0;
+
+      const byChapter = CHAPTER_ORDER.map(chName => {
+        const items = state.topics.filter(t => t.chapter === chName);
+        const filtered = state.deduplicated ? items.filter(t => !t.isDuplicate) : items;
+        const done = filtered.filter(t => t.checked).length;
+        const total = filtered.length;
+        const left = total - done;
+        const pct = total > 0 ? (done / total) * 100 : 0;
+        return {
+          name: chName,
+          shortName: CHAPTER_SHORT[chName] || chName,
+          done,
+          left,
+          total,
+          pct,
+          remainingItems: items.filter(t => !t.checked)
+        };
+      });
+
+      return {
+        rawTotal, rawDone, rawLeft,
+        effTotal, effDone, effLeft,
+        activeTotal, activeDone, activeLeft, activePct,
+        byChapter
+      };
+    }
+
+    function updateCountdownAndKPIs() {
+      const stats = computeStats();
+      const todayIso = getTodayIso();
+      const todayOffset = isoToDayOffset(todayIso);
+
+      // Format tanggal hari ini di header
+      document.getElementById('todayDateLabel').textContent = `Tanggal Sistem: ${formatDateFromOffset(todayOffset)}`;
+
+      // Sisa hari sebelum 1 April 2027 (jika 22 Des 2026: DAY_APR1(219) - DAY_DES22(119) = 100 -> 99 hari sebelum 1 April)
+      const daysBeforeApr1 = Math.max(0, (DAY_APR1 - todayOffset) - 1);
+      const daysToFeb28 = Math.max(0, DAY_FEB28 - todayOffset);
+      const daysBeforeJan1 = (DAY_JAN1 - todayOffset) - 1;
+
+      document.getElementById('cdAprilDays').textContent = daysBeforeApr1;
+      document.getElementById('cdFebDays').textContent = daysToFeb28 > 0 ? `${daysToFeb28} hari` : 'Tercapai';
+
+      if (daysBeforeJan1 < 0) {
+        document.getElementById('cdNatValue').textContent = 'Selesai';
+        document.getElementById('cdNatValue').className = 'text-xl font-mono font-bold text-emerald-700';
+        document.getElementById('cdNatSub').textContent = '1 Jan 2027 telah berlalu';
+      } else {
+        document.getElementById('cdNatValue').textContent = `${daysBeforeJan1} hari`;
+        document.getElementById('cdNatValue').className = 'text-2xl font-mono font-bold text-slate-900';
+        document.getElementById('cdNatSub').textContent = 'sebelum 1 Jan 2027';
+      }
+
+      // KPI Live
+      document.getElementById('kpiMasteredCount').textContent = stats.activeDone;
+      document.getElementById('kpiTotalCount').textContent = `/ ${stats.activeTotal}`;
+      document.getElementById('kpiMasteredPct').textContent = `${formatNum(stats.activePct, 1)}%`;
+      document.getElementById('kpiDedupTag').textContent = state.deduplicated ? 'Efektif' : 'Mentah';
+      document.getElementById('kpiMasteredBar').style.width = `${Math.min(100, stats.activePct)}%`;
+
+      document.getElementById('kpiUnmasteredCount').textContent = stats.activeLeft;
+      document.getElementById('kpiEffectiveLeft').textContent = stats.effLeft;
+      document.getElementById('tabChecklistCount').textContent = `${stats.rawDone}/${stats.rawTotal}`;
+
+      // Laju minimal dibutuhkan sebelum 1 Maret 2027 & sebelum 1 April 2027
+      const rateBeforeMar = daysToFeb28 > 0 ? stats.activeLeft / daysToFeb28 : stats.activeLeft;
+      const rateBeforeApr = daysBeforeApr1 > 0 ? stats.activeLeft / daysBeforeApr1 : stats.activeLeft;
+
+      document.getElementById('kpiRateMar').textContent = `${formatNum(rateBeforeMar, 2)}/hari`;
+      document.getElementById('kpiRateApr').textContent = `${formatNum(rateBeforeApr, 2)}/hari`;
+    }
+
+    function computeProjections(startDay, startDone, targetTotal, rate) {
+      const remaining = Math.max(0, targetTotal - startDone);
+      const linearPoints = [];
+      const sigmoidPoints = [];
+      let linearFinishDay = remaining === 0 ? startDay : null;
+      let sigmoidFinishDay = remaining === 0 ? startDay : null;
+
+      let linVal = startDone;
+      let sigVal = startDone;
+
+      for (let d = 0; d <= 200; d++) {
+        const curDay = startDay + d;
+        if (curDay <= DAY_APR1) {
+          linearPoints.push({
+            x: curDay,
+            done: Math.min(targetTotal, linVal),
+            pct: targetTotal > 0 ? Math.min(100, (linVal / targetTotal) * 100) : 100
+          });
+          sigmoidPoints.push({
+            x: curDay,
+            done: Math.min(targetTotal, sigVal),
+            pct: targetTotal > 0 ? Math.min(100, (sigVal / targetTotal) * 100) : 100
+          });
+        }
+
+        if (linearFinishDay === null && linVal >= targetTotal - 0.001) linearFinishDay = curDay;
+        if (sigmoidFinishDay === null && sigVal >= targetTotal - 0.001) sigmoidFinishDay = curDay;
+
+        linVal = Math.min(targetTotal, linVal + rate);
+        const p = remaining > 0 ? Math.min(1, (sigVal - startDone) / remaining) : 1;
+        const effRate = rate * (1 - 0.50 * Math.pow(p, 1.2));
+        sigVal = Math.min(targetTotal, sigVal + effRate);
+      }
+
+      return { linearPoints, sigmoidPoints, linearFinishDay, sigmoidFinishDay };
+    }
+
+    // =========================================================================
+    // 5. CHART.JS INSTANCES (TAB 1 & TAB 3)
+    // =========================================================================
+    let lineChart = null;
+    let barChart = null;
+    let donutChart = null;
+    let stackedChart = null;
+
+    const milestonePlugin = {
+      id: 'milestoneLines',
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+        const milestones = [
+          { day: DAY_JAN1, label: '1 Jan: NAT', color: '#64748b' },
+          { day: DAY_FEB28, label: '28 Feb: Batas Teori', color: '#1d4ed8' },
+          { day: DAY_APR1, label: '1 Apr: UTBK', color: '#be123c' }
+        ];
+        ctx.save();
+        milestones.forEach(m => {
+          const xPos = x.getPixelForValue(m.day);
+          if (xPos < x.left || xPos > x.right) return;
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = m.color;
+          ctx.moveTo(xPos, top);
+          ctx.lineTo(xPos, bottom);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = m.color;
+          ctx.textAlign = m.day === DAY_APR1 ? 'right' : 'left';
+          ctx.fillText(m.label, m.day === DAY_APR1 ? xPos - 5 : xPos + 5, top + 12);
+        });
+        ctx.restore();
+      }
+    };
+
+    function renderLineChart() {
+      const canvas = document.getElementById('progressLineChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const stats = computeStats();
+      const isPct = state.unit === 'percent';
+
+      // 1. Titik historis tetap
+      const pointsMap = new Map();
+      pointsMap.set(DAY_START, { x: DAY_START, done: 0, total: 30, pct: 0.0, note: 'Awal belajar mandiri' });
+      pointsMap.set(DAY_OKT19, { x: DAY_OKT19, done: 4, total: 30, pct: 13.3, note: 'Fase fondasi (4/30)' });
+      pointsMap.set(DAY_NOV22, { x: DAY_NOV22, done: 24, total: 105, pct: 22.9, note: 'Laju 0,59/hari (24/105)' });
+      pointsMap.set(DAY_DES22, { x: DAY_DES22, done: 59, total: 137, pct: 43.1, note: 'Baseline 22 Des 2026 (59/137)' });
+
+      // 2. Masukkan log harian tersimpan
+      Object.entries(state.dailyLogs).forEach(([iso, log]) => {
+        const dayOff = isoToDayOffset(iso);
+        if (dayOff >= DAY_DES22) {
+          const d = state.deduplicated ? log.doneDedup : log.done;
+          const t = state.deduplicated ? log.totalDedup : log.total;
+          pointsMap.set(dayOff, {
+            x: dayOff,
+            done: d,
+            total: t,
+            pct: t > 0 ? (d / t) * 100 : 0,
+            note: `Log harian (${d}/${t})`
+          });
+        }
+      });
+
+      // 3. Pastikan titik hari ini selalu sinkron dengan state checklist live
+      const todayOff = Math.max(DAY_DES22, isoToDayOffset(getTodayIso()));
+      pointsMap.set(todayOff, {
+        x: todayOff,
+        done: stats.activeDone,
+        total: stats.activeTotal,
+        pct: stats.activePct,
+        note: `Terkini Live (${stats.activeDone}/${stats.activeTotal})`
+      });
+
+      const actualSeries = Array.from(pointsMap.values()).sort((a, b) => a.x - b.x);
+      const lastPoint = actualSeries[actualSeries.length - 1];
+
+      // 4. Hitung proyeksi dari titik terakhir
+      const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, state.rate);
+
+      const datasets = [
+        {
+          label: 'Progres Aktual',
+          data: actualSeries.map(p => ({ x: p.x, y: isPct ? Number(p.pct.toFixed(1)) : p.done, meta: p })),
+          borderColor: '#1d4ed8',
+          backgroundColor: '#1d4ed8',
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.15
+        }
+      ];
+
+      if (state.model === 'linear' || state.model === 'both') {
+        datasets.push({
+          label: 'Proyeksi Linier',
+          data: proj.linearPoints.map(p => ({ x: p.x, y: isPct ? Number(p.pct.toFixed(1)) : Number(p.done.toFixed(1)) })),
+          borderColor: '#059669',
+          backgroundColor: '#059669',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0
+        });
+      }
+
+      if (state.model === 'sigmoid' || state.model === 'both') {
+        datasets.push({
+          label: 'Proyeksi Sigmoid (Thurstone)',
+          data: proj.sigmoidPoints.map(p => ({ x: p.x, y: isPct ? Number(p.pct.toFixed(1)) : Number(p.done.toFixed(1)) })),
+          borderColor: '#d97706',
+          backgroundColor: '#d97706',
+          borderWidth: 2,
+          borderDash: [2, 3],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.25
+        });
+      }
+
+      if (lineChart) lineChart.destroy();
+      lineChart = new Chart(ctx, {
+        type: 'line',
+        data: { datasets },
+        plugins: [milestonePlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: 'JetBrains Mono, monospace', size: 12 },
+              bodyFont: { family: 'Inter, sans-serif', size: 12 },
+              padding: 10,
+              callbacks: {
+                title: (items) => items.length ? formatDateFromOffset(items[0].parsed.x) : '',
+                label: (item) => `${item.dataset.label}: ${formatNum(item.parsed.y, 1)}${isPct ? '%' : ' sub-topik'}`,
+                afterBody: (items) => {
+                  const act = items.find(i => i.datasetIndex === 0 && i.raw?.meta);
+                  return act ? `Catatan: ${act.raw.meta.note}` : '';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              min: DAY_START,
+              max: DAY_APR1,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                color: '#64748b',
+                font: { family: 'JetBrains Mono, monospace', size: 11 },
+                stepSize: 30,
+                callback: (v) => formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '')
+              }
+            },
+            y: {
+              min: 0,
+              max: isPct ? 100 : Math.ceil((stats.activeTotal + 8) / 10) * 10,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                color: '#64748b',
+                font: { family: 'JetBrains Mono, monospace', size: 11 },
+                callback: (v) => isPct ? `${v}%` : v
+              }
+            }
+          }
+        }
+      });
+
+      // Update output estimasi simulator
+      document.getElementById('rateValueDisplay').textContent = `${formatNum(state.rate, 2)} /hari`;
+      document.getElementById('outDateLinear').textContent = proj.linearFinishDay !== null ? formatDateFromOffset(proj.linearFinishDay) : '> Jul 2027';
+      document.getElementById('outDateSigmoid').textContent = proj.sigmoidFinishDay !== null ? formatDateFromOffset(proj.sigmoidFinishDay) : '> Jul 2027';
+
+      const statusBox = document.getElementById('outStatusBox');
+      const statusText = document.getElementById('outStatusText');
+      if (proj.linearFinishDay !== null && proj.linearFinishDay <= DAY_FEB28 && proj.sigmoidFinishDay !== null && proj.sigmoidFinishDay <= DAY_FEB28) {
+        statusBox.className = 'p-3 rounded-lg border text-xs bg-emerald-50 border-emerald-200 text-emerald-900';
+        statusText.textContent = 'OPTIMAL: Tuntas 100% sebelum 1 Maret 2027 (Linier & Sigmoid).';
+      } else if (proj.linearFinishDay !== null && proj.linearFinishDay <= DAY_FEB28) {
+        statusBox.className = 'p-3 rounded-lg border text-xs bg-amber-50 border-amber-200 text-amber-900';
+        statusText.textContent = 'CUKUP: Tuntas sebelum 1 Maret (Linier), melambat sedikit pada Sigmoid.';
+      } else {
+        statusBox.className = 'p-3 rounded-lg border text-xs bg-rose-50 border-rose-200 text-rose-900';
+        statusText.textContent = 'PERLU AKSELERASI: Estimasi melewati batas target teori 28 Feb 2027.';
+      }
+    }
+
+    function renderChapterBarChart() {
+      const canvas = document.getElementById('chapterBarChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const stats = computeStats();
+      const isPct = state.unit === 'percent';
+
+      if (barChart) barChart.destroy();
+      barChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: stats.byChapter.map(c => c.shortName),
+          datasets: isPct
+            ? [{
+                label: 'Penguasaan (%)',
+                data: stats.byChapter.map(c => Number(c.pct.toFixed(1))),
+                backgroundColor: stats.byChapter.map(c => c.name === state.selectedChapterName ? '#1d4ed8' : '#3b82f6'),
+                borderRadius: 6
+              }]
+            : [
+                {
+                  label: 'Sudah Dikuasai',
+                  data: stats.byChapter.map(c => c.done),
+                  backgroundColor: '#10b981',
+                  borderRadius: 4
+                },
+                {
+                  label: 'Belum Dikuasai',
+                  data: stats.byChapter.map(c => c.left),
+                  backgroundColor: '#e2e8f0',
+                  borderRadius: 4
+                }
+              ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 200 },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              state.selectedChapterName = stats.byChapter[elements[0].index].name;
+              renderChapterDetailPanel(stats);
+              renderChapterBarChart();
+            }
+          },
+          plugins: {
+            legend: { display: !isPct, position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  const ch = stats.byChapter[items[0].dataIndex];
+                  return `Detail: ${ch.done}/${ch.total} (${formatNum(ch.pct, 1)}%)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              stacked: !isPct,
+              max: isPct ? 100 : undefined,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'JetBrains Mono, monospace', size: 11 },
+                callback: (v) => isPct ? `${v}%` : v
+              }
+            },
+            y: {
+              stacked: !isPct,
+              grid: { display: false },
+              ticks: { font: { family: 'Inter, sans-serif', size: 12, weight: '500' } }
+            }
+          }
+        }
+      });
+
+      renderChapterDetailPanel(stats);
+    }
+
+    function renderChapterDetailPanel(stats) {
+      const ch = stats.byChapter.find(c => c.name === state.selectedChapterName) || stats.byChapter[0];
+      document.getElementById('detailChapterTitle').textContent = ch.name;
+      document.getElementById('detailChapterPct').textContent = `${formatNum(ch.pct, 1)}%`;
+      document.getElementById('detailChapterDone').textContent = ch.done;
+      document.getElementById('detailChapterLeft').textContent = ch.left;
+      document.getElementById('detailChapterTotal').textContent = ch.total;
+
+      const ul = document.getElementById('detailChapterRemainingList');
+      ul.innerHTML = '';
+      if (ch.remainingItems.length === 0) {
+        ul.innerHTML = '<li class="text-emerald-700 font-medium">Seluruh materi pada bab ini sudah dikuasai!</li>';
+      } else {
+        ch.remainingItems.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2 py-1 border-b border-slate-200/60 last:border-0';
+          li.innerHTML = `<span class="text-amber-500 mt-0.5">&bull;</span><span>${item.title}</span>`;
+          ul.appendChild(li);
+        });
+      }
+    }
+
+    function renderMasteryCharts() {
+      const stats = computeStats();
+      // 1. Donut Chart
+      const dCanvas = document.getElementById('masteryDonutChart');
+      if (dCanvas) {
+        if (donutChart) donutChart.destroy();
+        donutChart = new Chart(dCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Sudah Dikuasai', 'Belum Dikuasai'],
+            datasets: [{
+              data: [stats.activeDone, stats.activeLeft],
+              backgroundColor: ['#10b981', '#f59e0b'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { position: 'bottom', labels: { font: { family: 'Inter, sans-serif', size: 12 } } }
+            }
+          }
+        });
+      }
+
+      // 2. Stacked Horizontal Bar Chart
+      const sCanvas = document.getElementById('masteryStackedChart');
+      if (sCanvas) {
+        if (stackedChart) stackedChart.destroy();
+        stackedChart = new Chart(sCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: stats.byChapter.map(c => c.shortName),
+            datasets: [
+              {
+                label: 'Sudah Dikuasai',
+                data: stats.byChapter.map(c => c.done),
+                backgroundColor: '#10b981',
+                borderRadius: 4
+              },
+              {
+                label: 'Belum Dikuasai',
+                data: stats.byChapter.map(c => c.left),
+                backgroundColor: '#fbbf24',
+                borderRadius: 4
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { font: { family: 'Inter, sans-serif', size: 12 } } }
+            },
+            scales: {
+              x: { stacked: true, grid: { color: '#f1f5f9' } },
+              y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11, weight: '500' } } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDER TAB 2: CHECKLIST INTERAKTIF
+    // =========================================================================
+    function renderChecklist() {
+      const container = document.getElementById('checklistContainer');
+      container.innerHTML = '';
+
+      const q = state.checklistSearch.trim().toLowerCase();
+      const chFilter = state.checklistChapter;
+      const stFilter = state.checklistStatus;
+
+      CHAPTER_ORDER.forEach(chName => {
+        if (chFilter !== 'all' && chFilter !== chName) return;
+
+        const allChItems = state.topics.filter(t => t.chapter === chName);
+        const filteredItems = allChItems.filter(t => {
+          const matchText = !q || t.title.toLowerCase().includes(q) || t.group.toLowerCase().includes(q);
+          const matchStatus = stFilter === 'all' || (stFilter === 'checked' ? t.checked : !t.checked);
+          return matchText && matchStatus;
+        });
+
+        if (filteredItems.length === 0) return;
+
+        const chDone = allChItems.filter(t => t.checked).length;
+        const chTotal = allChItems.length;
+        const chPct = chTotal > 0 ? (chDone / chTotal) * 100 : 0;
+        const isExpanded = state.expandedChapters.has(chName);
+
+        // Kelompokkan berdasarkan sub-grup
+        const groupsMap = new Map();
+        filteredItems.forEach(item => {
+          if (!groupsMap.has(item.group)) groupsMap.set(item.group, []);
+          groupsMap.get(item.group).push(item);
+        });
+
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden';
+
+        // Header Bab
+        const header = document.createElement('div');
+        header.className = 'px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 cursor-pointer select-none';
+        header.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="text-slate-400 font-mono text-xs transition-transform ${isExpanded ? 'rotate-90' : ''}">&#9654;</span>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">${chName}</h3>
+              <div class="text-xs text-slate-500 font-mono">${chDone}/${chTotal} sub-topik (${formatNum(chPct, 1)}%)</div>
+            </div>
+          </div>
+          <div class="w-full sm:w-44">
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-700 rounded-full transition-all duration-300" style="width: ${chPct}%"></div>
+            </div>
+          </div>
+        `;
+        header.addEventListener('click', () => {
+          if (state.expandedChapters.has(chName)) state.expandedChapters.delete(chName);
+          else state.expandedChapters.add(chName);
+          renderChecklist();
+        });
+        card.appendChild(header);
+
+        // Body Sub-grup & Item
+        if (isExpanded) {
+          const body = document.createElement('div');
+          body.className = 'p-4 sm:p-5 space-y-5';
+
+          groupsMap.forEach((items, groupName) => {
+            const allGroupItems = state.topics.filter(t => t.chapter === chName && t.group === groupName);
+            const gDone = allGroupItems.filter(t => t.checked).length;
+            const gTotal = allGroupItems.length;
+            const allChecked = gDone === gTotal && gTotal > 0;
+
+            const groupBox = document.createElement('div');
+            groupBox.className = 'border border-slate-200 rounded-xl overflow-hidden';
+
+            // Header Sub-grup dengan Checkbox Pilih Semua
+            const gHeader = document.createElement('div');
+            gHeader.className = 'px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2';
+            const gLabel = document.createElement('label');
+            gLabel.className = 'flex items-center gap-2.5 cursor-pointer';
+            const gCb = document.createElement('input');
+            gCb.type = 'checkbox';
+            gCb.checked = allChecked;
+            gCb.indeterminate = gDone > 0 && gDone < gTotal;
+            gCb.className = 'w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-500 cursor-pointer';
+            gCb.addEventListener('change', (e) => {
+              const targetVal = e.target.checked;
+              allGroupItems.forEach(it => { it.checked = targetVal; });
+              triggerAutoSave();
+              renderAll();
+            });
+            const gTitle = document.createElement('span');
+            gTitle.className = 'text-xs sm:text-sm font-semibold text-slate-800';
+            gTitle.textContent = groupName;
+            gLabel.appendChild(gCb);
+            gLabel.appendChild(gTitle);
+
+            const gBadge = document.createElement('span');
+            gBadge.className = 'font-mono text-xs font-semibold text-slate-500';
+            gBadge.textContent = `${gDone}/${gTotal}`;
+
+            gHeader.appendChild(gLabel);
+            gHeader.appendChild(gBadge);
+            groupBox.appendChild(gHeader);
+
+            // Daftar Item
+            const ul = document.createElement('div');
+            ul.className = 'divide-y divide-slate-100';
+            items.forEach(item => {
+              const row = document.createElement('label');
+              row.className = `flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer transition-colors ${item.checked ? 'bg-emerald-50/40 hover:bg-emerald-50/70' : 'bg-white hover:bg-slate-50'}`;
+
+              const left = document.createElement('div');
+              left.className = 'flex items-center gap-3';
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = item.checked;
+              cb.className = 'w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer';
+              cb.addEventListener('change', (e) => {
+                item.checked = e.target.checked;
+                triggerAutoSave();
+                renderAll();
+              });
+
+              const span = document.createElement('span');
+              span.className = `text-xs sm:text-sm ${item.checked ? 'text-slate-700 font-medium' : 'text-slate-800'}`;
+              span.textContent = item.title;
+
+              left.appendChild(cb);
+              left.appendChild(span);
+              row.appendChild(left);
+
+              if (item.isDuplicate) {
+                const dup = document.createElement('span');
+                dup.className = 'shrink-0 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200';
+                dup.textContent = 'Duplikat';
+                row.appendChild(dup);
+              }
+
+              ul.appendChild(row);
+            });
+
+            groupBox.appendChild(ul);
+            body.appendChild(groupBox);
+          });
+
+          card.appendChild(body);
+        }
+
+        container.appendChild(card);
+      });
+
+      if (container.children.length === 0) {
+        container.innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">Tidak ada materi yang cocok dengan filter pencarian.</div>';
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDER TAB 3: PAPAN 2 KOLOM (SUDAH DIKUASAI VS BELUM DIKUASAI)
+    // =========================================================================
+    function renderMasteryBoard() {
+      const q = state.boardSearch.trim().toLowerCase();
+      const chFilter = state.boardChapter;
+
+      const filtered = state.topics.filter(t => {
+        const matchCh = chFilter === 'all' || t.chapter === chFilter;
+        const matchQ = !q || t.title.toLowerCase().includes(q) || t.group.toLowerCase().includes(q) || t.chapter.toLowerCase().includes(q);
+        return matchCh && matchQ;
+      });
+
+      const mastered = filtered.filter(t => t.checked);
+      const unmastered = filtered.filter(t => !t.checked);
+
+      document.getElementById('boardMasteredBadge').textContent = mastered.length;
+      document.getElementById('boardUnmasteredBadge').textContent = unmastered.length;
+
+      const mList = document.getElementById('boardMasteredList');
+      const uList = document.getElementById('boardUnmasteredList');
+      mList.innerHTML = '';
+      uList.innerHTML = '';
+
+      if (mastered.length === 0) {
+        mList.innerHTML = '<div class="text-xs text-slate-400 text-center py-8">Belum ada materi yang dikuasai pada filter ini.</div>';
+      } else {
+        mastered.forEach(item => {
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 flex items-center justify-between gap-3';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-medium text-slate-800">${item.title}</div>
+              <div class="text-[11px] text-emerald-700 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} &bull; ${item.group}</div>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-medium text-slate-600 cursor-pointer';
+          btn.textContent = 'Revisi';
+          btn.addEventListener('click', () => {
+            item.checked = false;
+            triggerAutoSave();
+            renderAll();
+          });
+          el.appendChild(btn);
+          mList.appendChild(el);
+        });
+      }
+
+      if (unmastered.length === 0) {
+        uList.innerHTML = '<div class="text-xs text-emerald-600 font-medium text-center py-8">Semua materi pada filter ini sudah dikuasai!</div>';
+      } else {
+        unmastered.forEach(item => {
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-xl bg-amber-50/40 border border-amber-200/80 flex items-center justify-between gap-3';
+          el.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-medium text-slate-800">${item.title}</div>
+              <div class="text-[11px] text-amber-800 mt-0.5">${CHAPTER_SHORT[item.chapter] || item.chapter} &bull; ${item.group}</div>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer';
+          btn.textContent = 'Tandai Dikuasai';
+          btn.addEventListener('click', () => {
+            item.checked = true;
+            triggerAutoSave();
+            renderAll();
+          });
+          el.appendChild(btn);
+          uList.appendChild(el);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDER TERPUSAT & EVENT LISTENERS
+    // =========================================================================
+    function renderAll() {
+      updateCountdownAndKPIs();
+      if (state.activeTab === 'analytics') {
+        renderLineChart();
+        renderChapterBarChart();
+      } else if (state.activeTab === 'checklist') {
+        renderChecklist();
+      } else if (state.activeTab === 'mastery') {
+        renderMasteryCharts();
+        renderMasteryBoard();
+      }
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.className = active
+          ? 'tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer bg-blue-700 text-white shadow-sm'
+          : 'tab-btn flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:bg-slate-100';
+      });
+      renderAll();
+    }
+
+    function populateChapterSelects() {
+      const selects = ['checklistChapterFilter', 'boardChapterFilter', 'newTopicChapter'];
+      selects.forEach(id => {
+        const sel = document.getElementById(id);
+        CHAPTER_ORDER.forEach(ch => {
+          const opt = document.createElement('option');
+          opt.value = ch;
+          opt.textContent = ch;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+    });
+
+    // Tab 1 Controls
+    document.getElementById('unitPercentBtn').addEventListener('click', () => {
+      state.unit = 'percent';
+      document.getElementById('unitPercentBtn').className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer';
+      document.getElementById('unitCountBtn').className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+      renderAll();
+    });
+    document.getElementById('unitCountBtn').addEventListener('click', () => {
+      state.unit = 'count';
+      document.getElementById('unitCountBtn').className = 'px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer';
+      document.getElementById('unitPercentBtn').className = 'px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+      renderAll();
+    });
+
+    document.querySelectorAll('.model-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.model = btn.getAttribute('data-model');
+        document.querySelectorAll('.model-btn').forEach(b => {
+          const active = b.getAttribute('data-model') === state.model;
+          b.className = active
+            ? 'model-btn px-2 py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-sm cursor-pointer'
+            : 'model-btn px-2 py-1.5 text-xs font-semibold rounded-md text-slate-600 cursor-pointer';
+        });
+        renderLineChart();
+      });
+    });
+
+    const rateSlider = document.getElementById('rateSlider');
+    rateSlider.addEventListener('input', (e) => {
+      state.rate = parseFloat(e.target.value);
+      renderLineChart();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.rate = parseFloat(btn.getAttribute('data-rate'));
+        rateSlider.value = state.rate.toFixed(2);
+        renderLineChart();
+      });
+    });
+
+    document.getElementById('dedupToggle').addEventListener('change', (e) => {
+      state.deduplicated = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('jumpToChecklistBtn').addEventListener('click', () => {
+      state.checklistChapter = state.selectedChapterName;
+      document.getElementById('checklistChapterFilter').value = state.selectedChapterName;
+      state.expandedChapters.add(state.selectedChapterName);
+      switchTab('checklist');
+    });
+
+    // Tab 2 Controls
+    document.getElementById('checklistSearch').addEventListener('input', (e) => {
+      state.checklistSearch = e.target.value;
+      renderChecklist();
+    });
+    document.getElementById('checklistChapterFilter').addEventListener('change', (e) => {
+      state.checklistChapter = e.target.value;
+      renderChecklist();
+    });
+    document.getElementById('checklistStatusFilter').addEventListener('change', (e) => {
+      state.checklistStatus = e.target.value;
+      renderChecklist();
+    });
+    document.getElementById('expandAllBtn').addEventListener('click', () => {
+      CHAPTER_ORDER.forEach(c => state.expandedChapters.add(c));
+      renderChecklist();
+    });
+    document.getElementById('collapseAllBtn').addEventListener('click', () => {
+      state.expandedChapters.clear();
+      renderChecklist();
+    });
+
+    // Tab 3 Controls
+    document.getElementById('boardSearch').addEventListener('input', (e) => {
+      state.boardSearch = e.target.value;
+      renderMasteryBoard();
+    });
+    document.getElementById('boardChapterFilter').addEventListener('change', (e) => {
+      state.boardChapter = e.target.value;
+      renderMasteryBoard();
+    });
+
+    // Modal Tambah Materi
+    const addModal = document.getElementById('addTopicModal');
+    document.getElementById('openAddModalBtn').addEventListener('click', () => {
+      addModal.classList.remove('hidden');
+      addModal.classList.add('flex');
+    });
+    function closeAddModal() {
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+    }
+    document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('cancelAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('confirmAddTopicBtn').addEventListener('click', () => {
+      const ch = document.getElementById('newTopicChapter').value;
+      const grp = document.getElementById('newTopicGroup').value.trim() || 'Materi Tambahan';
+      const title = document.getElementById('newTopicTitle').value.trim();
+      const checked = document.getElementById('newTopicChecked').checked;
+
+      if (!title) {
+        showToast('Nama sub-topik wajib diisi.', 'error');
+        return;
+      }
+      state.topics.push({
+        id: `t_custom_${Date.now()}`,
+        chapter: ch,
+        group: grp,
+        title,
+        checked,
+        isDuplicate: false
+      });
+      document.getElementById('newTopicTitle').value = '';
+      document.getElementById('newTopicChecked').checked = false;
+      closeAddModal();
+      triggerAutoSave();
+      renderAll();
+      showToast('Materi baru berhasil ditambahkan.', 'success');
+    });
+
+    // Modal Reset Baseline
+    const resetModal = document.getElementById('resetModal');
+    document.getElementById('resetBaselineBtn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state.topics = createBaselineTopics();
+      state.dailyLogs = {};
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      triggerAutoSave();
+      renderAll();
+      showToast('Data dikembalikan ke Baseline 22 Des 2026.', 'success');
+    });
+
+    // Export & Import JSON
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        topics: state.topics,
+        dailyLogs: state.dailyLogs
+      }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `progres_utbk_pk_${getTodayIso()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('File JSON berhasil diunduh.', 'success');
+    });
+
+    document.getElementById('importJsonBtn').addEventListener('click', () => {
+      document.getElementById('importFileInput').click();
+    });
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.topics) && parsed.topics.length > 0) {
+            state.topics = parsed.topics;
+            if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') {
+              state.dailyLogs = parsed.dailyLogs;
+            }
+            triggerAutoSave();
+            renderAll();
+            showToast('Data JSON berhasil diimpor.', 'success');
+          } else {
+            showToast('Format JSON tidak valid.', 'error');
+          }
+        } catch {
+          showToast('Gagal membaca file JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 9. INISIALISASI AWAL
+    // =========================================================================
+    populateChapterSelects();
+    renderAll();
+    initFirebase();
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+</body>
+</html>
