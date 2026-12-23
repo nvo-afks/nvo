@@ -1,4 +1,4 @@
-const CACHE_NAME = 'utbk-pk-v9';
+const CACHE_NAME = 'utbk-pk-v10';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const CORE_ASSETS = [
   './js/store.js',
   './js/charts.js',
   './js/views.js',
+  './js/calendar.js',
   './js/app.js',
   './icons/favicon.svg',
   './icons/ebook.png'

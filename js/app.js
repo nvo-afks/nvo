@@ -1,11 +1,13 @@
 import { ALL_SUBTESTS, SUBTEST_MAP, TRANSITION_MEDIA, getTodayIso } from "./config.js";
 import {
   state, getCurrentUser, getActiveSubtestData, getGroupsForChapter,
+  computeVelocityStats, setTopicChecked,
   loadLocalState, resetAllToClean, triggerAutoSave, initFirebase,
   loginWithEmail, logoutAccount, applyPayloadToState
 } from "./store.js";
 import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryoutCharts } from "./charts.js";
 import { updateCountdownAndKPIs, renderChapterDetailPanel, renderChecklist, renderMasteryBoard, renderTryoutView } from "./views.js";
+import { initCalendarModule, renderCalendarView } from "./calendar.js";
 
 let pendingConfirmAction = null;
 
@@ -101,8 +103,24 @@ function populateChapterSelects() {
 function renderAll() {
   updateCountdownAndKPIs();
 
+  const mainHeader = document.getElementById('mainPageHeader');
   const subtestView = document.getElementById('view-subtest');
   const tryoutView = document.getElementById('view-tryout');
+  const calendarView = document.getElementById('view-calendar');
+
+  if (state.activeView === 'calendar') {
+    mainHeader?.classList.add('hidden');
+    subtestView.classList.add('hidden');
+    tryoutView.classList.add('hidden');
+    calendarView?.classList.remove('hidden');
+    const mobileBadge = document.getElementById('mobileSubtestBadge');
+    if (mobileBadge) mobileBadge.textContent = 'KAL';
+    renderCalendarView();
+    return;
+  }
+
+  mainHeader?.classList.remove('hidden');
+  calendarView?.classList.add('hidden');
 
   if (state.activeView === 'tryout') {
     subtestView.classList.add('hidden');
@@ -115,6 +133,11 @@ function renderAll() {
   tryoutView.classList.add('hidden');
   subtestView.classList.remove('hidden');
   populateChapterSelects();
+
+  const baseToggle = document.getElementById('baselineModeToggle');
+  if (baseToggle) baseToggle.checked = state.baselineMode;
+  const baseBar = document.getElementById('baselineModeBar');
+  if (baseBar) baseBar.classList.toggle('bg-amber-50/70', state.baselineMode);
 
   if (state.activeTab === 'analytics') {
     renderLineChart();
@@ -150,6 +173,7 @@ function updateActiveNavStyles() {
     btn.classList.toggle('is-active', active);
   });
   document.getElementById('navTryoutBtn').classList.toggle('is-active', state.activeView === 'tryout');
+  document.getElementById('navCalendarSidebarBtn')?.classList.toggle('is-active', state.activeView === 'calendar');
 }
 
 let ptSwapTimer = null;
@@ -222,14 +246,12 @@ async function initTransitionImages() {
     }));
     try { localStorage.setItem(TRANSITION_MEDIA.cacheKey, JSON.stringify(loadingImages)); } catch {}
   } else {
-    // Fallback offline PWA dari hasil pemindaian terakhir
     try {
       const cached = JSON.parse(localStorage.getItem(TRANSITION_MEDIA.cacheKey) || '[]');
       if (Array.isArray(cached)) loadingImages = cached;
     } catch {}
   }
 
-  // Preload agar gambar langsung tampil tanpa jeda saat klik navigasi
   loadingImages.forEach(img => {
     const pre = new Image();
     pre.src = img.url;
@@ -239,7 +261,6 @@ async function initTransitionImages() {
 function pickTransitionImage(imageKey) {
   if (loadingImages.length === 0) return '';
 
-  // Jika ada nama file yang persis sama dengan kode halaman (misal PK.jpg / TRYOUT.png)
   const keyUpper = String(imageKey || '').toUpperCase();
   const exact = loadingImages.find(img => img.stem === keyUpper);
   if (exact) return exact.url;
@@ -254,7 +275,6 @@ function pickTransitionImage(imageKey) {
     return loadingImages[0].url;
   }
 
-  // Mode default: 'cycle' (bergantian tiap pindah halaman)
   const chosen = loadingImages[loadingImgCursor % loadingImages.length];
   loadingImgCursor += 1;
   return chosen.url;
@@ -320,6 +340,7 @@ function selectSubtest(subtestId) {
     state.checklistStatus = 'all';
     state.boardSearch = '';
     state.boardChapter = 'all';
+    state.baselineMode = false;
 
     document.getElementById('checklistSearch').value = '';
     document.getElementById('checklistStatusFilter').value = 'all';
@@ -344,6 +365,21 @@ function openTryoutPage() {
 
   runPageTransition('NVO', 'TRYOUT', 'TRYOUT', () => {
     state.activeView = 'tryout';
+    updateActiveNavStyles();
+    renderAll();
+  });
+}
+
+function openCalendarPage() {
+  if (state.activeView === 'calendar') {
+    closeMobileDrawer();
+    return;
+  }
+
+  closeMobileDrawer();
+
+  runPageTransition('NVO', 'KALENDER', 'KALENDER', () => {
+    state.activeView = 'calendar';
     updateActiveNavStyles();
     renderAll();
   });
@@ -607,6 +643,15 @@ function bindEvents() {
   });
   document.getElementById('navTryoutBtn').addEventListener('click', openTryoutPage);
 
+  const calSideBtn = document.getElementById('navCalendarSidebarBtn');
+  if (calSideBtn) {
+    calSideBtn.addEventListener('click', openCalendarPage);
+    calSideBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCalendarPage(); }
+    });
+  }
+  document.getElementById('navCalendarMobileBtn')?.addEventListener('click', openCalendarPage);
+
   // Sub-tabs di halaman subtest
   document.querySelectorAll('.subtab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchSubTab(btn.dataset.tab));
@@ -634,13 +679,63 @@ function bindEvents() {
   });
 
   const rateSlider = document.getElementById('rateSlider');
-  rateSlider.addEventListener('input', (e) => { state.rate = parseFloat(e.target.value); renderLineChart(); });
+  rateSlider?.addEventListener('input', (e) => {
+    state.velocityMode = 'manual';
+    state.rate = parseFloat(e.target.value);
+    renderLineChart();
+  });
+
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      state.velocityMode = 'manual';
       state.rate = parseFloat(btn.dataset.rate);
-      rateSlider.value = state.rate.toFixed(2);
+      if (rateSlider) rateSlider.value = state.rate.toFixed(2);
       renderLineChart();
     });
+  });
+
+  document.getElementById('velocityAutoBtn')?.addEventListener('click', () => {
+    state.velocityMode = 'auto';
+    renderLineChart();
+  });
+
+  document.getElementById('velocityManualBtn')?.addEventListener('click', () => {
+    state.velocityMode = 'manual';
+    const vel = computeVelocityStats();
+    if (vel.hasStarted && vel.velocity > 0) {
+      state.rate = Number(vel.velocity.toFixed(2));
+      if (rateSlider) {
+        const min = parseFloat(rateSlider.min || '0.2');
+        const max = parseFloat(rateSlider.max || '3.0');
+        rateSlider.value = Math.min(max, Math.max(min, state.rate)).toFixed(2);
+      }
+    }
+    renderLineChart();
+  });
+
+  document.getElementById('applyRequiredRateBtn')?.addEventListener('click', () => {
+    const vel = computeVelocityStats();
+    if (vel.requiredRate <= 0) return;
+    state.velocityMode = 'manual';
+    state.rate = Number(vel.requiredRate.toFixed(2));
+    if (rateSlider) {
+      const min = parseFloat(rateSlider.min || '0.2');
+      const max = parseFloat(rateSlider.max || '3.0');
+      rateSlider.value = Math.min(max, Math.max(min, state.rate)).toFixed(2);
+    }
+    renderLineChart();
+  });
+
+  document.getElementById('baselineModeToggle')?.addEventListener('change', (e) => {
+    state.baselineMode = e.target.checked;
+    const bar = document.getElementById('baselineModeBar');
+    if (bar) bar.classList.toggle('bg-amber-50/70', state.baselineMode);
+    showToast(
+      state.baselineMode
+        ? 'Mode Baseline aktif: centang baru tidak masuk hitungan laju harian.'
+        : 'Mode Baseline nonaktif: centang baru direkam ke laju harian.',
+      'info'
+    );
   });
 
   document.getElementById('jumpToChecklistBtn').addEventListener('click', () => {
@@ -749,10 +844,16 @@ function bindEvents() {
     }
     if (editId) {
       const ex = data.topics.find(t => t.id === editId);
-      if (ex) Object.assign(ex, { chapter: ch, group: grp, title, checked, isDuplicate });
+      if (ex) {
+        const prevChecked = Boolean(ex.checked);
+        Object.assign(ex, { chapter: ch, group: grp, title, isDuplicate });
+        if (prevChecked !== checked) setTopicChecked(ex, checked);
+      }
       showToast('Sub-topik diperbarui.', 'success');
     } else {
-      data.topics.push({ id: `t_${Date.now()}`, chapter: ch, group: grp, title, checked, isDuplicate });
+      const newTopic = { id: `t_${Date.now()}`, chapter: ch, group: grp, title, checked: false, isDuplicate };
+      if (checked) setTopicChecked(newTopic, true);
+      data.topics.push(newTopic);
       state.expandedChapters.add(ch);
       showToast('Sub-topik ditambahkan.', 'success');
     }
@@ -880,11 +981,13 @@ function bindEvents() {
   // Utilitas Data: Export, Import & Bersihkan Data
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     const payload = JSON.stringify({
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       subtests: state.subtests,
       tryouts: state.tryouts,
-      tryoutTarget: state.tryoutTarget
+      tryoutTarget: state.tryoutTarget,
+      calendarEvents: state.calendarEvents,
+      calendarNotes: state.calendarNotes
     }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -933,6 +1036,19 @@ function bindEvents() {
           showToast('Data Tryout dikosongkan.', 'success');
         }
       );
+    } else if (state.activeView === 'calendar') {
+      openConfirmModal(
+        'Kosongkan Semua Data Kalender?',
+        'Seluruh event pada kalender akan dihapus permanen.',
+        'Kosongkan Kalender',
+        () => {
+          state.calendarEvents = [];
+          state.calendarNotes = {};
+          triggerAutoSave({ recordLog: false });
+          renderAll();
+          showToast('Data kalender dikosongkan.', 'success');
+        }
+      );
     } else {
       const sub = SUBTEST_MAP[state.activeSubtest];
       openConfirmModal(
@@ -940,7 +1056,7 @@ function bindEvents() {
         `Seluruh bab, cakupan, dan materi pada ${sub.name} akan dikosongkan.`,
         `Kosongkan ${sub.code}`,
         () => {
-          state.subtests[sub.id] = { chapters: [], topics: [], dailyLogs: {} };
+          state.subtests[sub.id] = { chapters: [], topics: [], dailyLogs: {}, velocityStartDate: '' };
           state.selectedChapterName = '';
           state.expandedChapters.clear();
           triggerAutoSave({ recordLog: false });
@@ -952,11 +1068,6 @@ function bindEvents() {
   });
 }
 
-
-
-// ============================================================================
-// INISIALISASI APLIKASI
-// ============================================================================
 // ============================================================================
 // INISIALISASI APLIKASI
 // ============================================================================
@@ -970,4 +1081,13 @@ initFirebase({
   onDataChange: renderAll,
   onStatusChange: setSaveStatus,
   onToast: showToast
+});
+initCalendarModule({
+  onNavigateCalendar: () => {
+    state.activeView = 'calendar';
+    updateActiveNavStyles();
+    renderAll();
+  },
+  onToast: showToast,
+  onConfirm: openConfirmModal
 });

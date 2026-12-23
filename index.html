@@ -49,7 +49,9 @@
 
   <!-- Aksen Poligon Halus -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
-    <svg class="geo-float absolute -top-16 right-0 w-[640px] h-[640px] text-slate-100/80" viewBox="0 0 600 600" fill="none">
+
+<!-- Sesudah -->
+<svg class="absolute -top-16 right-0 w-[640px] h-[640px] text-slate-100/80" viewBox="0 0 600 600" fill="none">
       <polygon points="320,40 560,440 80,440" fill="currentColor" opacity="0.55" />
       <polygon points="440,120 580,360 300,360" stroke="#e2e8f0" stroke-width="1" fill="none" />
       <polygon points="180,180 340,460 20,460" fill="#f8fafc" opacity="0.8" />
@@ -147,7 +149,7 @@
   </div>
   </div>
 
-  <!-- HEADER MOBILE -->
+<!-- HEADER MOBILE -->
   <div class="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-def px-4 h-14 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <button id="mobileMenuBtn" type="button" aria-label="Buka menu" class="p-1.5 -ml-1.5 txt-primary hover:text-[#0099e6] cursor-pointer">
@@ -159,7 +161,9 @@
       <span id="mobileSubtestBadge" class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-accent-soft txt-accent-dark border border-def">PK</span>
     </div>
     <div class="flex items-center gap-2.5">
-      <span id="mobileAprilBadge" class="font-mono text-[11px] font-semibold px-2 py-0.5 bg-[#181a1e] text-white">H---</span>
+      <button id="navCalendarMobileBtn" type="button" title="Buka Kalender" class="cursor-pointer transition-opacity hover:opacity-85">
+        <span id="mobileAprilBadge" class="block font-mono text-[11px] font-semibold px-2 py-0.5 bg-[#181a1e] text-white">H---</span>
+      </button>
       <span id="mobileSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
     </div>
   </div>
@@ -234,7 +238,7 @@
       </nav>
     </div>
 
-    <!-- ZONA 2 (TENGAH - PUTIH KONTRAS TINGGI): TELEMETRI, SYNC & UTILITAS -->
+  <!-- ZONA 2 (TENGAH - PUTIH KONTRAS TINGGI): TELEMETRI, SYNC & UTILITAS -->
     <div class="sb-mid flex-1 flex flex-col justify-between overflow-y-auto custom-scroll">
       <div>
         <div class="px-5 py-3 border-b sb-mid-border flex items-center justify-between">
@@ -245,9 +249,13 @@
           <span id="todayDateShort" class="font-mono text-[10px] sb-mid-muted">--</span>
         </div>
 
-        <div class="px-5 py-3.5 border-b sb-mid-border space-y-2.5">
+        <div id="navCalendarSidebarBtn" role="button" tabindex="0" title="Buka Kalender"
+          class="cal-trigger-sidebar px-5 py-3.5 border-b sb-mid-border space-y-2.5">
           <div>
-            <div class="text-[9px] font-mono tracking-[0.16em] sb-mid-muted uppercase">SEBELUM APRIL 2027</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-[9px] font-mono tracking-[0.16em] sb-mid-muted uppercase">SEBELUM APRIL 2027</div>
+              <span class="text-[9px] font-mono font-semibold txt-accent tracking-[0.14em] uppercase">KALENDER ▸</span>
+            </div>
             <div class="mt-0.5 flex items-baseline gap-1.5">
               <span id="sbAprilDays" class="font-mono text-2xl font-bold txt-primary tracking-tight">--</span>
               <span class="text-[11px] txt-accent-dark font-mono font-semibold">HARI</span>
@@ -316,7 +324,7 @@
     <div class="max-w-[1220px] mx-auto px-4 sm:px-8 lg:px-10 pt-3 pb-8 sm:pt-4 space-y-6">
 
       <!-- HEADER HALAMAN -->
-      <header class="border-b border-def pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <header id="mainPageHeader" class="border-b border-def pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div class="flex items-center gap-2.5 text-[11px] font-mono tracking-[0.16em] txt-muted uppercase">
             <span class="inline-block w-2 h-2 bg-accent"></span>
@@ -407,7 +415,7 @@
           </button>
         </div>
 
-        <!-- TAB 1: ANALITIK -->
+       <!-- TAB 1: ANALITIK -->
         <section id="tab-analytics" class="tab-panel animate-panel space-y-7">
           <div class="sharp-card">
             <div class="px-5 sm:px-6 py-4 border-b border-def flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -426,21 +434,69 @@
               <div class="xl:col-span-8 p-5 sm:p-6">
                 <div class="relative w-full h-[320px] sm:h-[380px]"><canvas id="progressLineChart"></canvas></div>
               </div>
-              <div class="xl:col-span-4 p-5 sm:p-6 bg-subtle flex flex-col justify-between space-y-5">
+              <div class="xl:col-span-4 p-5 sm:p-6 bg-subtle flex flex-col justify-between space-y-4">
                 <div class="space-y-4">
+                  <!-- Switcher Mode: Otomatis vs Simulasi -->
+                  <div class="flex items-center border border-def p-0.5 bg-surface">
+                    <button id="velocityAutoBtn" type="button" class="flex-1 py-1.5 text-[10px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer">LAJU AKTUAL</button>
+                    <button id="velocityManualBtn" type="button" class="flex-1 py-1.5 text-[10px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer">SIMULASI</button>
+                  </div>
+
+                  <!-- Ringkasan Laju Aktif & Status Kalibrasi -->
                   <div>
-                    <div class="flex items-center justify-between mb-2">
-                      <label for="rateSlider" class="text-[10px] font-mono font-semibold tracking-[0.18em] txt-muted uppercase">LAJU HARIAN</label>
-                      <span id="rateValueDisplay" class="font-mono text-sm font-bold txt-primary">1,17 /hari</span>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <div class="flex items-center gap-1.5">
+                        <label for="rateSlider" class="text-[10px] font-mono font-semibold tracking-[0.16em] txt-muted uppercase">LAJU HARIAN</label>
+                        <span id="rateModeBadge" class="px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-subtle border border-def txt-muted">MENUNGGU LOG</span>
+                      </div>
+                      <span id="rateValueDisplay" class="font-mono text-sm font-bold txt-primary">0,00 /hari</span>
                     </div>
-                    <input id="rateSlider" type="range" min="0.50" max="2.50" step="0.01" value="1.17" class="sharp-range w-full" />
-                    <div class="grid grid-cols-3 gap-1.5 mt-3">
-                      <button type="button" data-rate="0.85" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">0,85</button>
-                      <button type="button" data-rate="1.17" class="preset-btn py-1.5 border border-[#0099e6] bg-accent-soft text-[11px] font-mono font-bold txt-accent-dark cursor-pointer">1,17</button>
-                      <button type="button" data-rate="1.50" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">1,50</button>
+                    <p id="velocityMetaText" class="text-[11px] txt-muted leading-snug mb-2.5">
+                      Centang 1 materi baru (di luar Mode Baseline) untuk mulai merekam laju otomatis.
+                    </p>
+
+                    <!-- Mini Bar 7 Hari Kalender Terakhir -->
+                    <div class="p-2.5 bg-surface border border-def mb-3">
+                      <div class="flex items-center justify-between text-[9px] font-mono txt-muted uppercase mb-1.5">
+                        <span>LOG 7 HARI TERAKHIR</span>
+                        <span>HARI INI →</span>
+                      </div>
+                      <div id="velocityBreakdownRow" class="flex items-end gap-1.5"></div>
+                    </div>
+
+                  <!-- Mini Bar 7 Hari Kalender Terakhir -->
+                    <div class="p-2.5 bg-surface border border-def">
+                      <div class="flex items-center justify-between text-[9px] font-mono txt-muted uppercase mb-1.5">
+                        <span>LOG 7 HARI TERAKHIR</span>
+                        <span>HARI INI →</span>
+                      </div>
+                      <div id="velocityBreakdownRow" class="flex items-end gap-1.5"></div>
+                    </div>
+
+                    <!-- Slider Simulasi Manual (hanya tampil di mode SIMULASI) -->
+                    <div id="manualRateControls" class="hidden mt-3">
+                      <input id="rateSlider" type="range" min="0.20" max="3.00" step="0.01" value="1.17" class="sharp-range w-full" />
+                      <div class="grid grid-cols-3 gap-1.5 mt-2.5">
+                        <button type="button" data-rate="0.85" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">0,85</button>
+                        <button type="button" data-rate="1.17" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">1,17</button>
+                        <button type="button" data-rate="1.50" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">1,50</button>
+                      </div>
+                    </div>
+
+                  <!-- Kotak Laju Wajib Dinamis -->
+                  <div class="p-3 bg-surface border border-def space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="outRequiredLabel" class="text-[9px] font-mono font-semibold tracking-[0.14em] txt-muted uppercase">LAJU WAJIB (28 FEB 2027)</span>
+                      <button id="applyRequiredRateBtn" type="button" class="text-[10px] font-mono txt-accent-dark hover:underline cursor-pointer">Simulasikan →</button>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                      <span id="outRequiredRate" class="font-mono text-sm font-bold txt-primary">-</span>
+                      <span id="outRequiredWeek" class="font-mono text-[11px] txt-secondary">-</span>
                     </div>
                   </div>
-                  <div class="pt-4 border-t border-def flex items-center justify-between gap-3">
+
+                  <!-- Koreksi Duplikasi -->
+                  <div class="pt-3 border-t border-def flex items-center justify-between gap-3">
                     <div>
                       <div class="text-xs font-semibold txt-primary">Koreksi Duplikasi</div>
                       <div id="dedupDesc" class="text-[11px] txt-muted mt-0.5">Abaikan 0 item duplikat</div>
@@ -448,7 +504,9 @@
                     <input id="dedupToggle" type="checkbox" class="sharp-cb" />
                   </div>
                 </div>
-                <div class="pt-4 border-t border-def space-y-2.5">
+
+                <!-- Output Estimasi Tuntas -->
+                <div class="pt-3 border-t border-def space-y-2.5">
                   <div class="text-[10px] font-mono font-semibold tracking-[0.18em] txt-muted uppercase">ESTIMASI TUNTAS 100%</div>
                   <div class="grid grid-cols-2 gap-2">
                     <div class="p-3 bg-surface border border-def">
@@ -505,6 +563,13 @@
         <!-- TAB 2: CHECKLIST -->
         <section id="tab-checklist" class="tab-panel hidden animate-panel space-y-5">
           <div class="sharp-card p-4 sm:p-5 space-y-4">
+            <div id="baselineModeBar" class="pt-3 border-t border-def flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors">
+              <label class="flex items-center gap-2.5 cursor-pointer">
+                <input id="baselineModeToggle" type="checkbox" class="sharp-cb" />
+                <span class="text-xs font-semibold txt-primary">Mode Penguasaan Awal (Baseline)</span>
+              </label>
+              <span class="text-[11px] font-mono txt-muted">Aktifkan saat mencentang materi lama agar tidak melambungkan laju harian.</span>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div class="md:col-span-5"><input id="checklistSearch" type="text" placeholder="Cari bab, cakupan, atau sub-topik..." class="sharp-input w-full px-3.5 py-2 text-sm" /></div>
               <div class="md:col-span-4"><select id="checklistChapterFilter" class="sharp-input w-full px-3 py-2 text-sm cursor-pointer"><option value="all">Semua Bab Inti</option></select></div>
@@ -657,6 +722,88 @@
             Belum ada catatan Tryout. Klik "+ Input Nilai TO" untuk mulai mencatat skor Anda.
           </div>
         </div>
+
+ </section>
+
+      <!-- ================================================================== -->
+      <!-- VIEW 3: KALENDER, CATATAN HARIAN & PENANDA EVENT                   -->
+      <!-- ================================================================== -->
+      <section id="view-calendar" class="hidden space-y-6 animate-panel">
+        <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-def pb-4">
+          <div>
+            <div class="flex items-center gap-2 text-[11px] font-mono tracking-[0.18em] uppercase txt-muted">
+              <span class="w-2 h-2 bg-accent inline-block"></span>
+              <span>NVO // AGENDA & CATATAN</span>
+            </div>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight txt-primary mt-1">
+              Kalender Belajar
+            </h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="calTodayBtn" type="button"
+              class="px-3 py-2 border border-str bg-surface hover:bg-subtle font-mono text-xs font-semibold txt-primary cursor-pointer">
+              HARI INI
+            </button>
+            <button id="calOpenAddBtn" type="button"
+              class="btn-sweep px-4 py-2 font-display text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer">
+              + TAMBAH EVENT
+            </button>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <!-- Kolom Kiri: Grid Kalender Bulanan -->
+          <div class="xl:col-span-8 sharp-card overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-def bg-subtle">
+              <button id="calPrevMonthBtn" type="button"
+                class="px-3 py-1.5 border border-def bg-surface hover:border-str font-mono text-xs txt-primary cursor-pointer">
+                ← SEBELUMNYA
+              </button>
+              <h2 id="calMonthLabel" class="font-display text-base sm:text-lg font-bold tracking-wide uppercase txt-primary">
+                Desember 2026
+              </h2>
+              <button id="calNextMonthBtn" type="button"
+                class="px-3 py-1.5 border border-def bg-surface hover:border-str font-mono text-xs txt-primary cursor-pointer">
+                BERIKUTNYA →
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 border-b border-def bg-surface text-center font-mono text-[11px] font-semibold tracking-wider txt-muted">
+              <div class="py-2 txt-danger">MIN</div>
+              <div class="py-2">SEN</div>
+              <div class="py-2">SEL</div>
+              <div class="py-2">RAB</div>
+              <div class="py-2">KAM</div>
+              <div class="py-2">JUM</div>
+              <div class="py-2">SAB</div>
+            </div>
+
+            <div id="calGridDays" class="grid grid-cols-7"></div>
+          </div>
+
+          <!-- Kolom Kanan: Detail Tanggal, Event & Catatan Harian -->
+          <div class="xl:col-span-4 space-y-5">
+            <!-- Panel Event Tanggal Terpilih -->
+            <div class="sharp-card p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2 border-b border-def pb-3">
+                <div>
+                  <div id="calSelectedDateSub" class="text-[10px] font-mono tracking-[0.18em] uppercase txt-accent font-semibold">HARI INI</div>
+                  <h3 id="calSelectedDateTitle" class="font-display text-base font-bold txt-primary mt-0.5">-</h3>
+                </div>
+                <span id="calEventCountBadge" class="px-2 py-0.5 bg-subtle border border-def font-mono text-[10px] font-semibold txt-secondary">0 EVENT</span>
+              </div>
+              <div id="calEventList" class="space-y-2.5 max-h-[280px] overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+
+            <!-- Agenda Mendatang -->
+            <div class="sharp-card p-4 space-y-2.5">
+              <div class="text-[11px] font-mono font-semibold tracking-[0.15em] uppercase txt-muted">
+                Agenda Mendatang
+              </div>
+              <div id="calUpcomingList" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
     </div>
@@ -724,7 +871,7 @@
     <div class="animate-modal bg-surface border border-def border-t-2 border-t-[#0099e6] shadow-2xl w-full max-w-md p-6 space-y-5">
       <div class="flex items-start justify-between border-b border-def pb-3">
         <div>
-          <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">CAKUPAN / SUB-GRUP</div>
+          <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">SUB-GRUP</div>
           <h3 id="groupModalTitle" class="font-display text-base font-bold txt-primary mt-0.5">Tambah Cakupan</h3>
         </div>
         <button id="closeGroupModalBtn" type="button" class="txt-muted hover:text-[#14171c] text-xl leading-none cursor-pointer">×</button>
@@ -741,8 +888,8 @@
           <input id="groupNameInput" type="text" placeholder="Contoh: Silogisme" class="sharp-input w-full px-3.5 py-2 text-sm" />
         </div>
         <div id="groupFirstTopicWrapper">
-          <label class="block text-[11px] font-mono uppercase tracking-wider txt-muted mb-1">Sub-topik Pertama (Opsional)</label>
-          <input id="groupFirstTopicInput" type="text" placeholder="Boleh dikosongkan" class="sharp-input w-full px-3.5 py-2 text-sm" />
+          <label class="block text-[11px] font-mono uppercase tracking-wider txt-muted mb-1">Sub-topik</label>
+          <input id="groupFirstTopicInput" type="text" placeholder="Topik" class="sharp-input w-full px-3.5 py-2 text-sm" />
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-3 border-t border-def">
@@ -855,6 +1002,141 @@
       <div class="flex justify-end gap-2 pt-3 border-t border-def">
         <button id="cancelConfirmModalBtn" type="button" class="px-4 py-2 border border-def text-xs font-mono uppercase txt-secondary hover:border-[#181a1e] cursor-pointer">Batal</button>
         <button id="confirmModalActionBtn" type="button" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-display font-semibold tracking-[0.14em] uppercase cursor-pointer">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Event Kalender (Scroll Clock) -->
+  <div id="calendarEventModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/65 backdrop-blur-[2px] p-4">
+    <div class="bg-surface border border-str w-full max-w-md shadow-2xl animate-modal overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-def">
+        <div>
+          <div class="text-[10px] font-mono tracking-[0.2em] uppercase txt-accent font-semibold">AGENDA KALENDER</div>
+          <h3 id="calModalTitle" class="font-display text-lg font-bold txt-primary">Tambah Event Baru</h3>
+        </div>
+        <button id="closeCalModalBtn" type="button" class="text-xl leading-none txt-muted hover:txt-primary cursor-pointer px-1">×</button>
+      </div>
+
+      <form id="calEventForm" class="p-5 space-y-4">
+        <input type="hidden" id="calEventEditId" />
+
+        <div>
+          <label for="calEventDateInput" class="block text-[11px] font-mono font-semibold tracking-[0.14em] uppercase txt-muted mb-1.5">Tanggal</label>
+          <input id="calEventDateInput" type="date" required class="sharp-input w-full px-3 py-2 text-sm font-mono" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-mono font-semibold tracking-[0.14em] uppercase txt-muted">Jam Notifikasi (Gulir)</span>
+            <span id="calClockPreview" class="text-xs font-mono font-bold txt-accent">19:00</span>
+          </div>
+          <div class="cal-clock-wrap">
+            <div class="cal-clock-band"></div>
+            <div id="calClockHourCol" class="cal-clock-col" aria-label="Pilih Jam"></div>
+            <div class="relative z-10 font-mono text-lg font-bold txt-primary px-2 select-none">:</div>
+            <div id="calClockMinCol" class="cal-clock-col" aria-label="Pilih Menit"></div>
+          </div>
+        </div>
+
+        <div>
+          <label for="calEventTitleInput" class="block text-[11px] font-mono font-semibold tracking-[0.14em] uppercase txt-muted mb-1.5">Judul Event</label>
+          <input id="calEventTitleInput" type="text" required maxlength="100"
+            placeholder="Contoh: Tryout Mandiri PK & Evaluasi Geometri"
+            class="sharp-input w-full px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <span class="block text-[11px] font-mono font-semibold tracking-[0.14em] uppercase txt-muted mb-1.5">Warna Penanda Kalender</span>
+          <div id="calColorPicker" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <div>
+          <label for="calEventNoteInput" class="block text-[11px] font-mono font-semibold tracking-[0.14em] uppercase txt-muted mb-1.5">Catatan Event (Opsional)</label>
+          <textarea id="calEventNoteInput" rows="3" placeholder="Detail singkat agenda..."
+            class="sharp-input w-full px-3 py-2 text-xs resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-def">
+          <button id="cancelCalModalBtn" type="button"
+            class="px-4 py-2 border border-str bg-surface hover:bg-subtle font-display text-xs font-semibold tracking-[0.14em] uppercase txt-secondary cursor-pointer">
+            BATAL
+          </button>
+          <button type="submit"
+            class="btn-sweep px-5 py-2 font-display text-xs font-semibold tracking-[0.14em] uppercase cursor-pointer">
+            SIMPAN EVENT
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notifikasi Peringatan Segitiga Biru 1 Layar (Muncul di Semua Halaman) -->
+  <div id="calendarAlertOverlay" class="cal-alert-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="calAlertTitle">
+    <!-- Background 14 Segitiga Transparan 50% -->
+    <svg class="cal-alert-bg-mesh" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <polygon class="pt-tri pt-tri-1"   points="-200,0 200,0 0,350" />
+      <polygon class="pt-tri pt-tri-2"   points="0,350 200,0 400,350" />
+      <polygon class="pt-tri pt-tri-3"   points="200,0 600,0 400,350" />
+      <polygon class="pt-tri pt-tri-acc" points="400,350 600,0 800,350" />
+      <polygon class="pt-tri pt-tri-2"   points="600,0 1000,0 800,350" />
+      <polygon class="pt-tri pt-tri-1"   points="800,350 1000,0 1200,350" />
+      <polygon class="pt-tri pt-tri-3"   points="1000,0 1400,0 1200,350" />
+      <polygon class="pt-tri pt-tri-2"   points="-200,700 0,350 200,700" />
+      <polygon class="pt-tri pt-tri-3"   points="0,350 400,350 200,700" />
+      <polygon class="pt-tri pt-tri-1"   points="200,700 400,350 600,700" />
+      <polygon class="pt-tri pt-tri-2"   points="400,350 800,350 600,700" />
+      <polygon class="pt-tri pt-tri-acc" points="600,700 800,350 1000,700" />
+      <polygon class="pt-tri pt-tri-3"   points="800,350 1200,350 1000,700" />
+      <polygon class="pt-tri pt-tri-1"   points="1000,700 1200,350 1400,700" />
+    </svg>
+
+    <div class="cal-alert-content space-y-5">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-white/95 border border-str text-[11px] font-mono font-semibold tracking-[0.22em] uppercase txt-primary shadow-sm">
+        <span class="txt-accent">▲</span>
+        <span>PERINGATAN JADWAL</span>
+      </div>
+
+      <!-- Ikon Segitiga Warning Biru NVO -->
+      <svg class="cal-alert-tri w-32 h-28 sm:w-36 sm:h-32" viewBox="0 0 160 140" fill="none">
+        <polygon points="80,8 152,132 8,132" stroke="#0099e6" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65" />
+        <polygon points="80,18 143,126 17,126" fill="#0099e6" stroke="#0077b6" stroke-width="2" />
+        <polygon points="80,36 127,117 33,117" fill="#ffffff" />
+        <rect x="75" y="58" width="10" height="32" fill="#14171c" />
+        <rect x="75" y="98" width="10" height="10" fill="#0099e6" />
+      </svg>
+
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <span class="px-3 py-1 bg-[#0099e6] text-white font-mono text-[11px] font-bold tracking-[0.16em] uppercase">
+          HARI INI
+        </span>
+        <span id="calAlertDateTime" class="px-3 py-1 bg-white/95 border border-str font-mono text-[11px] font-semibold txt-primary">
+          -
+        </span>
+      </div>
+
+      <h2 id="calAlertTitle" class="font-display text-2xl sm:text-4xl font-bold tracking-tight txt-primary leading-tight">
+        -
+      </h2>
+
+      <!-- Kotak Catatan Agenda: hanya tampil jika user mengisi catatan pada event tersebut -->
+      <div id="calAlertNoteBox" class="hidden w-full text-left bg-white/95 border border-str border-l-[3px] border-l-[#0099e6] px-4 py-3 shadow-sm">
+        <div class="text-[10px] font-mono font-bold tracking-[0.18em] uppercase txt-accent mb-1">CATATAN AGENDA</div>
+        <p id="calAlertNoteText" class="text-sm txt-primary whitespace-pre-line leading-relaxed"></p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button id="calAlertOpenCalBtn" type="button"
+          class="px-5 py-2.5 bg-[#0099e6] hover:bg-[#0077b6] text-white font-display text-xs font-semibold tracking-[0.15em] uppercase transition-colors cursor-pointer">
+          BUKA DI KALENDER →
+        </button>
+        <button id="calAlertDismissBtn" type="button"
+          class="px-5 py-2.5 bg-white hover:bg-[#181a1e] hover:text-white border border-[#181a1e] font-display text-xs font-semibold tracking-[0.15em] uppercase txt-primary transition-colors cursor-pointer">
+          MENGERTI & TUTUP
+        </button>
+      </div>
+
+      <div class="text-[11px] font-mono txt-muted">
+        Tekan <kbd class="px-1.5 py-0.5 bg-white border border-str text-[10px] font-semibold txt-primary">ESC</kbd> untuk menutup
       </div>
     </div>
   </div>
