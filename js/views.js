@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import {
   state, getActiveSubtestData, getShortChapterName, getGroupsForChapter,
-  computeSubtestStats, computeTryoutStats, triggerAutoSave
+  computeSubtestStats, computeTryoutStats, setTopicChecked, triggerAutoSave
 } from "./store.js";
 
 export function renderSidebarCounts() {
@@ -293,7 +293,7 @@ export function renderChecklist(actions) {
         gCb.disabled = gTotal === 0;
         gCb.className = 'sharp-cb';
         gCb.addEventListener('change', (e) => {
-          allGroupItems.forEach(it => { it.checked = e.target.checked; });
+          allGroupItems.forEach(it => { setTopicChecked(it, e.target.checked); });
           triggerAutoSave();
           actions.renderAll();
         });
@@ -335,7 +335,7 @@ export function renderChecklist(actions) {
             cb.checked = item.checked;
             cb.className = 'sharp-cb';
             cb.addEventListener('change', (e) => {
-              item.checked = e.target.checked;
+              setTopicChecked(item, e.target.checked);
               triggerAutoSave();
               actions.renderAll();
             });
@@ -347,6 +347,19 @@ export function renderChecklist(actions) {
 
             const rightControls = document.createElement('div');
             rightControls.className = 'flex items-center gap-1.5 shrink-0';
+            if (item.checked && item.isBaseline) {
+              const baseTag = document.createElement('span');
+              baseTag.className = 'text-[9px] font-mono uppercase px-1.5 py-0.5 bg-subtle txt-muted border border-def';
+              baseTag.title = 'Penguasaan awal (tidak masuk hitungan laju harian)';
+              baseTag.textContent = 'BASE';
+              rightControls.appendChild(baseTag);
+            } else if (item.checked && item.completedAt) {
+              const dateTag = document.createElement('span');
+              dateTag.className = 'text-[9px] font-mono px-1.5 py-0.5 bg-sky-50 text-sky-700 border border-sky-200';
+              dateTag.title = `Selesai pada ${item.completedAt} (dihitung ke laju otomatis)`;
+              dateTag.textContent = formatIsoShort(item.completedAt).replace(' 2026', '').replace(' 2027', '');
+              rightControls.appendChild(dateTag);
+            }
             if (item.isDuplicate) {
               const dup = document.createElement('span');
               dup.className = 'text-[9px] font-mono uppercase px-1.5 py-0.5 bg-subtle txt-muted border border-def';
@@ -419,7 +432,7 @@ export function renderMasteryBoard(onMutate) {
       btn.className = 'shrink-0 px-2.5 py-1 border border-str bg-surface hover:border-[#181a1e] text-[10px] font-mono uppercase txt-secondary cursor-pointer';
       btn.textContent = 'Revisi';
       btn.addEventListener('click', () => {
-        item.checked = false;
+        setTopicChecked(item, false);
         triggerAutoSave();
         onMutate();
       });
@@ -445,7 +458,7 @@ export function renderMasteryBoard(onMutate) {
       btn.className = 'shrink-0 px-2.5 py-1 bg-[#181a1e] hover:bg-[#0099e6] text-white text-[10px] font-mono uppercase cursor-pointer transition-colors';
       btn.textContent = 'Kuasai';
       btn.addEventListener('click', () => {
-        item.checked = true;
+        setTopicChecked(item, true);
         triggerAutoSave();
         onMutate();
       });

@@ -2,7 +2,10 @@ import {
   ALL_SUBTESTS, DAY_START, DAY_OKT19, DAY_NOV22, DAY_DES22, DAY_JAN1, DAY_FEB28, DAY_APR1,
   isoToDayOffset, formatDateFromOffset, formatIsoShort, formatNum, getTodayIso, getThemeColor
 } from "./config.js";
-import { state, getActiveSubtestData, computeSubtestStats, computeTryoutStats } from "./store.js";
+import {
+  state, getActiveSubtestData, computeSubtestStats,
+  computeVelocityStats, computeTryoutStats
+} from "./store.js";
 
 let lineChart = null;
 let barChart = null;
@@ -13,6 +16,7 @@ let tryoutSubtestChart = null;
 
 function computeProjections(startDay, startDone, targetTotal, rate) {
   const remaining = Math.max(0, targetTotal - startDone);
+  const safeRate = Math.max(0, Number(rate) || 0);
   const linearPoints = [];
   const sigmoidPoints = [];
   let linearFinishDay = remaining === 0 ? startDay : null;
@@ -31,9 +35,11 @@ function computeProjections(startDay, startDone, targetTotal, rate) {
       if (linearFinishDay === null && linVal >= targetTotal - 0.001) linearFinishDay = curDay;
       if (sigmoidFinishDay === null && sigVal >= targetTotal - 0.001) sigmoidFinishDay = curDay;
     }
-    linVal = Math.min(targetTotal, linVal + rate);
+    if (safeRate <= 0) continue;
+
+    linVal = Math.min(targetTotal, linVal + safeRate);
     const p = remaining > 0 ? Math.min(1, (sigVal - startDone) / remaining) : 1;
-    const effRate = rate * (1 - 0.50 * Math.pow(p, 1.2));
+    const effRate = safeRate * (1 - 0.50 * Math.pow(p, 1.2));
     sigVal = Math.min(targetTotal, sigVal + effRate);
   }
   return { linearPoints, sigmoidPoints, linearFinishDay, sigmoidFinishDay };
@@ -76,7 +82,11 @@ export function renderLineChart() {
   const ctx = canvas.getContext('2d');
   const data = getActiveSubtestData();
   const stats = computeSubtestStats();
+  const vel = computeVelocityStats();
   const isPct = state.unit === 'percent';
+
+  const useAuto = state.velocityMode === 'auto' && vel.hasStarted;
+  const activeRate = useAuto ? vel.velocity : Math.max(0, Number(state.rate) || 0);
 
   const cActual  = getThemeColor('--chart-actual', '#0099e6');
   const cLinear  = getThemeColor('--chart-linear', '#059669');
@@ -122,7 +132,7 @@ export function renderLineChart() {
   const actualSeries = Array.from(pointsMap.values()).sort((a, b) => a.x - b.x);
   const lastPoint = actualSeries[actualSeries.length - 1];
   const minX = Math.min(DAY_START, actualSeries[0].x);
-  const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, state.rate);
+  const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, activeRate);
 
   const datasets = [
     {
@@ -140,6 +150,24 @@ export function renderLineChart() {
   ];
 
   if (stats.activeTotal > 0) {
+    // Garis patokan lurus menuju tenggat batas teori agar selisih jadwal langsung terlihat
+    if (stats.activeLeft > 0 && lastPoint.x < vel.targetDeadlineDay) {
+      datasets.push({
+        label: `Target ${vel.targetDeadlineLabel}`,
+        data: [
+          { x: lastPoint.x, y: isPct ? Number(lastPoint.pct.toFixed(1)) : lastPoint.done },
+          { x: vel.targetDeadlineDay, y: isPct ? 100 : stats.activeTotal }
+        ],
+        borderColor: cMuted,
+        backgroundColor: cMuted,
+        borderWidth: 1.2,
+        borderDash: [2, 4],
+        pointRadius: 0,
+        pointHoverRadius: 3,
+        tension: 0
+      });
+    }
+
     if (state.model === 'linear' || state.model === 'both') {
       datasets.push({
         label: 'Proyeksi Linier',
@@ -209,6 +237,7 @@ export function renderLineChart() {
             color: cMuted,
             font: { family: 'JetBrains Mono, monospace', size: 10 },
             stepSize: 30,
+            autoSkipPadding: 18,
             callback: (v) => formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '')
           }
         },
@@ -227,33 +256,139 @@ export function renderLineChart() {
     }
   });
 
-  // Update output simulator
-  document.getElementById('rateValueDisplay').textContent = `${formatNum(state.rate, 2)} /hari`;
+  // Update angka laju & kontrol mode otomatis/simulasi
+  const rateDisplay = document.getElementById('rateValueDisplay');
+  if (rateDisplay) rateDisplay.textContent = `${formatNum(activeRate, 2)} /hari`;
+
+  const rateSlider = document.getElementById('rateSlider');
+  if (rateSlider && useAuto) {
+    const min = parseFloat(rateSlider.min || '0.2');
+    const max = parseFloat(rateSlider.max || '3.0');
+    rateSlider.value = Math.min(max, Math.max(min, activeRate)).toFixed(2);
+  }
+
+  const autoBtn = document.getElementById('velocityAutoBtn');
+  const manualBtn = document.getElementById('velocityManualBtn');
+  if (autoBtn && manualBtn) {
+    const manualControls = document.getElementById('manualRateControls');
+  if (manualControls) {
+    manualControls.classList.toggle('hidden', state.velocityMode !== 'manual');
+  }
+    autoBtn.className = state.velocityMode === 'auto'
+      ? 'flex-1 py-1.5 text-[10px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
+      : 'flex-1 py-1.5 text-[10px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
+    manualBtn.className = state.velocityMode === 'manual'
+      ? 'flex-1 py-1.5 text-[10px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
+      : 'flex-1 py-1.5 text-[10px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
+  }
+
+  const badgeEl = document.getElementById('rateModeBadge');
+  if (badgeEl) {
+    if (stats.activeTotal === 0 || !vel.hasStarted) {
+      badgeEl.textContent = state.velocityMode === 'auto' ? 'MENUNGGU LOG' : 'SIMULASI MANUAL';
+      badgeEl.className = 'px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-subtle border border-def txt-muted';
+    } else if (state.velocityMode === 'manual') {
+      badgeEl.textContent = 'SIMULASI MANUAL';
+      badgeEl.className = 'px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-slate-100 border border-slate-300 text-slate-700';
+    } else if (vel.isCalibrating) {
+      badgeEl.textContent = `KALIBRASI ${vel.calibrationDay}/${vel.calibrationWindow}`;
+      badgeEl.className = 'px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-amber-50 border border-amber-300 text-amber-800';
+    } else {
+      badgeEl.textContent = 'ROLLING 7 HARI';
+      badgeEl.className = 'px-1.5 py-0.5 text-[9px] font-mono font-semibold bg-sky-50 border border-sky-300 text-sky-800';
+    }
+  }
+
+  const metaEl = document.getElementById('velocityMetaText');
+  if (metaEl) {
+    if (!vel.hasStarted) {
+      metaEl.textContent = 'Centang 1 materi baru (di luar Mode Baseline) untuk mulai merekam laju otomatis.';
+    } else if (state.velocityMode === 'manual') {
+      metaEl.textContent = `Simulasi aktif. Laju aktual Anda: ${formatNum(vel.velocity, 2)}/hari (${vel.completedInWindow} materi dalam ${vel.isCalibrating ? `${vel.calibrationDay}h kalibrasi` : '7h terakhir'}).`;
+    } else if (vel.isCalibrating) {
+      metaEl.textContent = `Hari ${vel.calibrationDay}/${vel.calibrationWindow}: ${vel.completedInWindow} materi baru + acuan ${formatNum(vel.priorRate, 1)}/hari (bobot ${vel.priorWeight}/7).`;
+    } else {
+      metaEl.textContent = `Murni 7 hari kalender terakhir: ${vel.completedInWindow} materi selesai (${formatNum(vel.velocityPerWeek, 1)}/minggu).`;
+    }
+  }
+
+  const reqRateEl = document.getElementById('outRequiredRate');
+  if (reqRateEl) reqRateEl.textContent = stats.activeTotal > 0 ? `${formatNum(vel.requiredRate, 2)} /hari` : '-';
+  const reqWeekEl = document.getElementById('outRequiredWeek');
+  if (reqWeekEl) reqWeekEl.textContent = stats.activeTotal > 0 ? `~${formatNum(vel.requiredPerWeek, 1)} /mgg` : '-';
+  const reqLabelEl = document.getElementById('outRequiredLabel');
+  if (reqLabelEl) reqLabelEl.textContent = `LAJU WAJIB (${vel.targetDeadlineLabel.toUpperCase()})`;
+
+  const breakdownEl = document.getElementById('velocityBreakdownRow');
+  if (breakdownEl) {
+    const maxCount = Math.max(1, ...vel.dailyBuckets.map(b => b.count));
+    breakdownEl.innerHTML = vel.dailyBuckets.map((b, idx) => {
+      const hPct = b.count > 0 ? Math.max(22, Math.round((b.count / maxCount) * 100)) : 8;
+      const isToday = idx === vel.dailyBuckets.length - 1;
+      const isBeforeStart = vel.hasStarted && b.iso < vel.startIso;
+      const barColor = isBeforeStart
+        ? 'bg-slate-200/70'
+        : b.count > 0 ? (isToday ? 'bg-[#0099e6]' : 'bg-[#181a1e]') : 'bg-slate-200';
+      const title = isBeforeStart
+        ? `${formatIsoShort(b.iso)}: sebelum mulai kalibrasi`
+        : `${formatIsoShort(b.iso)}: ${b.count} materi`;
+      return `
+        <div class="flex flex-col items-center gap-1 flex-1" title="${title}">
+          <div class="w-full h-7 flex items-end bg-subtle/50">
+            <div class="w-full ${barColor}" style="height:${hPct}%"></div>
+          </div>
+          <span class="text-[9px] font-mono ${isToday ? 'txt-accent font-bold' : 'txt-muted'}">${isBeforeStart ? '·' : b.count}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const outLinear = document.getElementById('outDateLinear');
+  const outSigmoid = document.getElementById('outDateSigmoid');
   const statusBox = document.getElementById('outStatusBox');
   const statusText = document.getElementById('outStatusText');
+  if (!statusBox || !statusText || !outLinear || !outSigmoid) return;
 
   if (stats.activeTotal === 0) {
-    document.getElementById('outDateLinear').textContent = '-';
-    document.getElementById('outDateSigmoid').textContent = '-';
+    outLinear.textContent = '-';
+    outSigmoid.textContent = '-';
     statusBox.className = 'p-3 border border-def bg-subtle txt-muted text-[11px] font-mono leading-relaxed';
     statusText.textContent = 'BELUM ADA DATA // Login Sync atau tambahkan bab & materi pada tab Checklist.';
     return;
   }
 
-  document.getElementById('outDateLinear').textContent = proj.linearFinishDay !== null ? formatDateFromOffset(proj.linearFinishDay) : '> Jul 2027';
-  document.getElementById('outDateSigmoid').textContent = proj.sigmoidFinishDay !== null ? formatDateFromOffset(proj.sigmoidFinishDay) : '> Jul 2027';
-
-  if (proj.linearFinishDay !== null && proj.linearFinishDay <= DAY_FEB28 && proj.sigmoidFinishDay !== null && proj.sigmoidFinishDay <= DAY_FEB28) {
+  if (stats.activeLeft === 0) {
+    outLinear.textContent = 'TUNTAS';
+    outSigmoid.textContent = 'TUNTAS';
     statusBox.className = 'p-3 border border-emerald-200 border-l-[3px] border-l-emerald-600 bg-emerald-50/70 text-emerald-900 text-[11px] font-mono leading-relaxed';
-    statusText.textContent = 'OPTIMAL // Tuntas 100% sebelum 1 Mar 2027 pada kedua model.';
-  } else if (proj.linearFinishDay !== null && proj.linearFinishDay <= DAY_FEB28) {
+    statusText.textContent = 'TUNTAS // Seluruh materi pada subtest ini telah dikuasai.';
+    return;
+  }
+
+  outLinear.textContent = activeRate <= 0
+    ? 'Tertahan'
+    : (proj.linearFinishDay !== null ? formatDateFromOffset(proj.linearFinishDay) : '> Jul 2027');
+  outSigmoid.textContent = activeRate <= 0
+    ? 'Tertahan'
+    : (proj.sigmoidFinishDay !== null ? formatDateFromOffset(proj.sigmoidFinishDay) : '> Jul 2027');
+
+  const shortGap = Math.max(0, vel.requiredRate - activeRate);
+  const shortGapWeek = shortGap * 7;
+
+  if (proj.linearFinishDay !== null && proj.linearFinishDay <= vel.targetDeadlineDay && proj.sigmoidFinishDay !== null && proj.sigmoidFinishDay <= vel.targetDeadlineDay) {
+    statusBox.className = 'p-3 border border-emerald-200 border-l-[3px] border-l-emerald-600 bg-emerald-50/70 text-emerald-900 text-[11px] font-mono leading-relaxed';
+    statusText.textContent = `SURPLUS // Tuntas sebelum ${vel.targetDeadlineLabel} pada kedua model (${formatNum(activeRate, 2)} vs wajib ${formatNum(vel.requiredRate, 2)}/hari).`;
+  } else if (proj.linearFinishDay !== null && proj.linearFinishDay <= vel.targetDeadlineDay) {
     statusBox.className = 'p-3 border border-amber-200 border-l-[3px] border-l-amber-500 bg-amber-50/70 text-amber-900 text-[11px] font-mono leading-relaxed';
-    statusText.textContent = 'CUKUP // Tuntas 1 Mar (Linier), melambat tipis pada Sigmoid.';
+    statusText.textContent = `CUKUP // Laju ${formatNum(activeRate, 2)}/hari tuntas tepat waktu (Linier), melambat tipis pada Sigmoid.`;
   } else {
     statusBox.className = 'p-3 border border-rose-200 border-l-[3px] border-l-rose-600 bg-rose-50/70 text-rose-900 text-[11px] font-mono leading-relaxed';
-    statusText.textContent = 'AKSELERASI // Estimasi melewati batas teori 28 Feb 2027.';
+    statusText.textContent = `DEFISIT // Kurang ${formatNum(shortGap, 2)}/hari (~${formatNum(shortGapWeek, 1)} materi/mgg) dari target ${vel.targetDeadlineLabel} (wajib ${formatNum(vel.requiredRate, 2)}/hari).`;
   }
 }
+
+let savedOnSelectChapter = null;
+let latestBarChapters = [];
 
 export function renderChapterBarChart(onSelectChapter) {
   const canvas = document.getElementById('chapterBarChart');
@@ -262,48 +397,107 @@ export function renderChapterBarChart(onSelectChapter) {
   const stats = computeSubtestStats();
   const isPct = state.unit === 'percent';
 
+  if (typeof onSelectChapter === 'function') {
+    savedOnSelectChapter = onSelectChapter;
+  }
+  latestBarChapters = stats.byChapter;
+
   const cActual = getThemeColor('--chart-actual', '#0099e6');
   const cDark   = getThemeColor('--chart-dark', '#181a1e');
   const cEmpty  = getThemeColor('--chart-empty', '#cbd5e1');
   const cGrid   = getThemeColor('--chart-grid', '#f1f5f9');
   const cBorder = getThemeColor('--border-strong', '#cbd5e1');
 
+  const labels = stats.byChapter.map(c => c.shortName);
+
+  // Warna batang "Sudah Dikuasai": hitam untuk bab terpilih, biru untuk bab lainnya
+  // (Jika ingin semua hitam & bab terpilih biru, tukar posisi cDark dan cActual di baris bawah)
+  const masteredColors = stats.byChapter.map(c =>
+    c.name === state.selectedChapterName ? cDark : cActual
+  );
+
+  const doneData = stats.byChapter.map(c =>
+    isPct ? Number(c.pct.toFixed(1)) : c.done
+  );
+  const leftData = stats.byChapter.map((c, idx) =>
+    isPct ? (c.total > 0 ? Number((100 - doneData[idx]).toFixed(1)) : 0) : c.left
+  );
+
+  const datasets = [
+    {
+      label: 'Sudah Dikuasai',
+      data: doneData,
+      backgroundColor: masteredColors,
+      borderRadius: 0,
+      barThickness: 18
+    },
+    {
+      label: 'Belum Dikuasai',
+      data: leftData,
+      backgroundColor: cEmpty,
+      borderRadius: 0,
+      barThickness: 18
+    }
+  ];
+
+  // Perbarui data & warna langsung tanpa destroy() jika mode (% / QTY) tidak berubah
+  if (barChart && barChart.canvas === canvas && barChart.$isPct === isPct) {
+    barChart.data.labels = labels;
+    barChart.data.datasets = datasets;
+    barChart.update('none');
+    return;
+  }
+
   if (barChart) barChart.destroy();
   barChart = new Chart(ctx, {
     type: 'bar',
-    data: {
-      labels: stats.byChapter.map(c => c.shortName),
-      datasets: isPct
-        ? [{
-            label: 'Penguasaan (%)',
-            data: stats.byChapter.map(c => Number(c.pct.toFixed(1))),
-            backgroundColor: stats.byChapter.map(c => c.name === state.selectedChapterName ? cDark : cActual),
-            borderRadius: 0,
-            barThickness: 18
-          }]
-        : [
-            { label: 'Dikuasai', data: stats.byChapter.map(c => c.done), backgroundColor: cActual, borderRadius: 0, barThickness: 18 },
-            { label: 'Belum', data: stats.byChapter.map(c => c.left), backgroundColor: cEmpty, borderRadius: 0, barThickness: 18 }
-          ]
-    },
+    data: { labels, datasets },
     options: {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 200 },
+      onHover: (e, elements) => {
+        if (e?.native?.target) {
+          e.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+        }
+      },
       onClick: (_, elements) => {
-        if (elements.length > 0 && onSelectChapter) {
-          onSelectChapter(stats.byChapter[elements[0].index].name);
+        if (elements.length > 0 && savedOnSelectChapter) {
+          const ch = latestBarChapters[elements[0].index];
+          if (ch) savedOnSelectChapter(ch.name);
         }
       },
       plugins: {
-        legend: { display: !isPct, position: 'bottom', labels: { boxWidth: 10, font: { family: 'JetBrains Mono, monospace', size: 10 } } },
+        legend: {
+          display: true,
+          position: 'bottom',
+          labels: {
+            boxWidth: 10,
+            boxHeight: 10,
+            font: { family: 'JetBrains Mono, monospace', size: 11 },
+            generateLabels: (chart) => {
+              const items = Chart.defaults.plugins.legend.labels.generateLabels(chart);
+              items.forEach((item) => {
+                item.fillStyle = item.datasetIndex === 0 ? cActual : cEmpty;
+                item.strokeStyle = item.fillStyle;
+              });
+              return items;
+            }
+          }
+        },
         tooltip: {
           backgroundColor: cDark,
           cornerRadius: 0,
           callbacks: {
+            label: (context) => {
+              const val = context.parsed.x;
+              return isPct
+                ? ` ${context.dataset.label}: ${formatNum(val, 1)}%`
+                : ` ${context.dataset.label}: ${val} materi`;
+            },
             afterBody: (items) => {
-              const ch = stats.byChapter[items[0].dataIndex];
+              const ch = latestBarChapters[items[0].dataIndex];
               return ch ? `Detail: ${ch.done}/${ch.total} (${formatNum(ch.pct, 1)}%)` : '';
             }
           }
@@ -311,21 +505,28 @@ export function renderChapterBarChart(onSelectChapter) {
       },
       scales: {
         x: {
-          stacked: !isPct,
+          stacked: true,
           max: isPct ? 100 : undefined,
           grid: { color: cGrid },
           border: { color: cBorder },
-          ticks: { font: { family: 'JetBrains Mono, monospace', size: 10 }, callback: (v) => isPct ? `${v}%` : v }
+          ticks: {
+            font: { family: 'JetBrains Mono, monospace', size: 10 },
+            callback: (v) => isPct ? `${v}%` : v
+          }
         },
         y: {
-          stacked: !isPct,
+          stacked: true,
           grid: { display: false },
           border: { color: cBorder },
-          ticks: { font: { family: 'Plus Jakarta Sans, sans-serif', size: 11, weight: '600' }, color: cDark }
+          ticks: {
+            font: { family: 'Plus Jakarta Sans, sans-serif', size: 11, weight: '600' },
+            color: cDark
+          }
         }
       }
     }
   });
+  barChart.$isPct = isPct;
 }
 
 export function renderMasteryCharts() {

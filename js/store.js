@@ -1,10 +1,40 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
-import { FIREBASE_CONFIG, LOCAL_STORAGE_KEY, ALL_SUBTESTS, getTodayIso } from "./config.js";
+import {
+  FIREBASE_CONFIG, LOCAL_STORAGE_KEY, ALL_SUBTESTS,
+  DAY_FEB28, DAY_APR1, isoToDayOffset, getTodayIso
+} from "./config.js";
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const CALIBRATION_WINDOW = 7;
+const VELOCITY_PRIOR_RATE = 1.0; // laju acuan awal (materi/hari) untuk kalibrasi Hari 1–6
+
+function isValidIso(str) {
+  return typeof str === 'string' && ISO_DATE_RE.test(str);
+}
+
+function isoToUtcMs(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+export function diffDaysIso(isoA, isoB) {
+  if (!isValidIso(isoA) || !isValidIso(isoB)) return 0;
+  return Math.round((isoToUtcMs(isoA) - isoToUtcMs(isoB)) / 86400000);
+}
+
+export function addDaysIso(iso, deltaDays) {
+  const base = isValidIso(iso) ? iso : getTodayIso();
+  const dt = new Date(isoToUtcMs(base) + deltaDays * 86400000);
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(dt.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 function createEmptySubtestData() {
-  return { chapters: [], topics: [], dailyLogs: {} };
+  return { chapters: [], topics: [], dailyLogs: {}, velocityStartDate: '' };
 }
 
 export function createCleanSubtests() {
@@ -18,13 +48,17 @@ export const state = {
   subtests: createCleanSubtests(),
   tryouts: [],
   tryoutTarget: 700,
+  calendarEvents: [],
+  calendarNotes: {},
 
   // State navigasi & UI
-  activeView: 'subtest',     // 'subtest' | 'tryout'
+  activeView: 'subtest',     // 'subtest' | 'tryout' | 'calendar'
   activeSubtest: 'PK',       // 'PU' | 'PPU' | 'PBM' | 'PK' | 'LBI' | 'LBE' | 'PM'
   activeTab: 'analytics',    // 'analytics' | 'checklist' | 'mastery'
   unit: 'percent',           // 'percent' | 'count'
   model: 'both',             // 'linear' | 'sigmoid' | 'both'
+  velocityMode: 'auto',      // 'auto' | 'manual'
+  baselineMode: false,       // true = centang dianggap penguasaan awal (tidak masuk laju)
   rate: 1.17,
   deduplicated: false,
 
@@ -64,11 +98,92 @@ export function normalizeArray(val) {
   return Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
 }
 
+// Normalisasi & migrasi otomatis skema Strategi A (Firebase-safe tanpa nilai null)
+function normalizeSubtestVelocity(data, todayIso) {
+  let migrated = false;
+  const hasValidStart = isValidIso(data.velocityStartDate);
+  if (!hasValidStart && data.velocityStartDate !== '') {
+    data.velocityStartDate = '';
+    migrated = true;
+  }
+
+  let hasCheckedBaseline = false;
+  let earliestTrackedDate = '';
+
+  data.topics.forEach(t => {
+    if (!t || typeof t !== 'object') return;
+    if (t.checked) {
+      if (isValidIso(t.completedAt)) {
+        if (t.isBaseline !== false) {
+          t.isBaseline = false;
+          migrated = true;
+        }
+        if (!earliestTrackedDate || t.completedAt < earliestTrackedDate) {
+          earliestTrackedDate = t.completedAt;
+        }
+      } else {
+        // Centang lama tanpa tanggal -> otomatis baseline agar laju tidak melonjak
+        if (t.isBaseline !== true) {
+          t.isBaseline = true;
+          migrated = true;
+        }
+        if ('completedAt' in t) {
+          delete t.completedAt;
+          migrated = true;
+        }
+        hasCheckedBaseline = true;
+      }
+    } else {
+      if ('completedAt' in t) {
+        delete t.completedAt;
+        migrated = true;
+      }
+      if ('isBaseline' in t) {
+        delete t.isBaseline;
+        migrated = true;
+      }
+    }
+  });
+
+  if (!isValidIso(data.velocityStartDate) && (hasCheckedBaseline || earliestTrackedDate)) {
+    data.velocityStartDate = earliestTrackedDate || todayIso;
+    migrated = true;
+  }
+
+  return migrated;
+}
+
+// Satu pintu untuk mengubah status centang topik agar completedAt & baseline selalu konsisten
+export function setTopicChecked(topic, isChecked, { subtestId = state.activeSubtest, asBaseline = state.baselineMode } = {}) {
+  if (!topic) return;
+  const data = getActiveSubtestData(subtestId);
+  const today = getTodayIso();
+
+  if (isChecked) {
+    topic.checked = true;
+    if (asBaseline) {
+      topic.isBaseline = true;
+      delete topic.completedAt;
+    } else {
+      topic.isBaseline = false;
+      topic.completedAt = today;
+      if (!isValidIso(data.velocityStartDate)) {
+        data.velocityStartDate = today;
+      }
+    }
+  } else {
+    topic.checked = false;
+    delete topic.completedAt;
+    delete topic.isBaseline;
+  }
+}
+
 export function syncSubtestIntegrity(subtestId = state.activeSubtest) {
   const data = getActiveSubtestData(subtestId);
   if (!Array.isArray(data.chapters)) data.chapters = [];
   if (!Array.isArray(data.topics)) data.topics = [];
   if (!data.dailyLogs || typeof data.dailyLogs !== 'object') data.dailyLogs = {};
+  if (typeof data.velocityStartDate !== 'string') data.velocityStartDate = '';
 
   const chMap = new Map(data.chapters.map(c => [c.name, c]));
   data.topics.forEach(t => {
@@ -166,6 +281,124 @@ export function computeSubtestStats(subtestId = state.activeSubtest) {
   };
 }
 
+// Mesin laju otomatis Strategi A (Kalibrasi 7 Hari + Rolling 7 Hari Kalender + Laju Wajib)
+export function computeVelocityStats(subtestId = state.activeSubtest) {
+  const data = getActiveSubtestData(subtestId);
+  const stats = computeSubtestStats(subtestId);
+  const todayIso = getTodayIso();
+  const todayOff = isoToDayOffset(todayIso);
+
+  const daysToFeb28 = DAY_FEB28 - todayOff;
+  const daysToApr1 = DAY_APR1 - todayOff;
+  const isPastTheoryDeadline = daysToFeb28 <= 0;
+  const targetDeadlineDay = !isPastTheoryDeadline ? DAY_FEB28 : DAY_APR1;
+  const targetDeadlineLabel = !isPastTheoryDeadline ? '28 Feb 2027' : '01 Apr 2027';
+  const daysToTarget = Math.max(0, targetDeadlineDay - todayOff);
+
+  const requiredRate = stats.activeLeft <= 0
+    ? 0
+    : (daysToTarget > 0 ? stats.activeLeft / daysToTarget : stats.activeLeft);
+  const requiredPerWeek = requiredRate * 7;
+
+  const scopedTopics = state.deduplicated
+    ? data.topics.filter(t => !t.isDuplicate)
+    : data.topics;
+
+  const startIso = isValidIso(data.velocityStartDate) ? data.velocityStartDate : '';
+  const windowStartIso = addDaysIso(todayIso, -(CALIBRATION_WINDOW - 1));
+
+  const dailyBuckets = [];
+  const bucketMap = new Map();
+  for (let i = CALIBRATION_WINDOW - 1; i >= 0; i--) {
+    const iso = addDaysIso(todayIso, -i);
+    const bucket = { iso, count: 0 };
+    dailyBuckets.push(bucket);
+    bucketMap.set(iso, bucket);
+  }
+
+  let completedInWindow = 0;
+  let todayCompleted = 0;
+  let baselineCount = 0;
+  let trackedTotal = 0;
+
+  scopedTopics.forEach(t => {
+    if (!t.checked) return;
+    if (t.isBaseline || !isValidIso(t.completedAt)) {
+      baselineCount += 1;
+      return;
+    }
+    trackedTotal += 1;
+    if (t.completedAt === todayIso) todayCompleted += 1;
+    if (t.completedAt >= windowStartIso && t.completedAt <= todayIso) {
+      completedInWindow += 1;
+      const bucket = bucketMap.get(t.completedAt);
+      if (bucket) bucket.count += 1;
+    }
+  });
+
+  const hasStarted = Boolean(startIso);
+  const daysElapsed = hasStarted ? Math.max(0, diffDaysIso(todayIso, startIso)) + 1 : 0;
+  const isCalibrating = hasStarted && daysElapsed < CALIBRATION_WINDOW;
+  const calibrationDay = Math.min(CALIBRATION_WINDOW, daysElapsed);
+
+  let velocity = 0;
+  let rawAverage = 0;
+  let priorWeight = 0;
+
+  if (hasStarted) {
+    if (isCalibrating) {
+      priorWeight = CALIBRATION_WINDOW - calibrationDay;
+      rawAverage = completedInWindow / calibrationDay;
+      velocity = (completedInWindow + priorWeight * VELOCITY_PRIOR_RATE) / CALIBRATION_WINDOW;
+    } else {
+      rawAverage = completedInWindow / CALIBRATION_WINDOW;
+      velocity = rawAverage;
+    }
+  }
+
+  const deltaRate = velocity - requiredRate;
+  const deltaPerWeek = deltaRate * 7;
+
+  let status = 'OK';
+  if (stats.activeTotal === 0) status = 'EMPTY';
+  else if (stats.activeLeft === 0) status = 'DONE';
+  else if (!hasStarted) status = 'NOT_STARTED';
+  else if (velocity >= requiredRate - 0.01) status = 'SURPLUS';
+  else if (velocity >= requiredRate * 0.80) status = 'CLOSE';
+  else status = 'DEFICIT';
+
+  return {
+    hasStarted,
+    startIso,
+    todayIso,
+    daysElapsed,
+    calibrationDay,
+    calibrationWindow: CALIBRATION_WINDOW,
+    isCalibrating,
+    priorRate: VELOCITY_PRIOR_RATE,
+    priorWeight,
+    completedInWindow,
+    todayCompleted,
+    baselineCount,
+    trackedTotal,
+    dailyBuckets,
+    rawAverage,
+    velocity,
+    velocityPerWeek: velocity * 7,
+    requiredRate,
+    requiredPerWeek,
+    deltaRate,
+    deltaPerWeek,
+    daysToFeb28,
+    daysToApr1,
+    daysToTarget,
+    targetDeadlineDay,
+    targetDeadlineLabel,
+    isPastTheoryDeadline,
+    status
+  };
+}
+
 // Hitung statistik Tryout
 export function computeTryoutStats() {
   const sortedAsc = [...state.tryouts].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || 0) - (b.createdAt || 0));
@@ -187,7 +420,6 @@ export function computeTryoutStats() {
     if (Number(t.score) < Number(worst.score)) worst = t;
   });
 
-  // Rata-rata per subtest dari entri TO yang memiliki rincian nilai subtest
   const subtestAverages = {};
   ALL_SUBTESTS.forEach(s => {
     const vals = sortedAsc
@@ -210,9 +442,13 @@ export function computeTryoutStats() {
   };
 }
 
-// Muat payload (mendukung format baru multi-subtest & migrasi otomatis format lama PK)
+// Muat payload (mendukung v1/v2/v3 & migrasi otomatis ke skema Strategi A)
 export function applyPayloadToState(parsed) {
+  if (!parsed || typeof parsed !== 'object') return { migrated: false };
+
   const nextSubtests = createCleanSubtests();
+  const todayIso = getTodayIso();
+  let migrated = false;
 
   if (parsed.subtests && typeof parsed.subtests === 'object') {
     ALL_SUBTESTS.forEach(s => {
@@ -224,22 +460,24 @@ export function applyPayloadToState(parsed) {
             shortName: c.shortName || c.name,
             groups: normalizeArray(c.groups)
           })),
-          topics: normalizeArray(src.topics),
-          dailyLogs: (src.dailyLogs && typeof src.dailyLogs === 'object') ? src.dailyLogs : {}
+          topics: normalizeArray(src.topics).map(t => ({ ...t })),
+          dailyLogs: (src.dailyLogs && typeof src.dailyLogs === 'object') ? src.dailyLogs : {},
+          velocityStartDate: isValidIso(src.velocityStartDate) ? src.velocityStartDate : ''
         };
       }
     });
   } else if (parsed.topics !== undefined || parsed.chapters !== undefined) {
-    // Migrasi otomatis data lama (sebelum fitur multi-subtest) ke PK
     nextSubtests.PK = {
       chapters: normalizeArray(parsed.chapters).map(c => ({
         name: c.name,
         shortName: c.shortName || c.name,
         groups: normalizeArray(c.groups)
       })),
-      topics: normalizeArray(parsed.topics),
-      dailyLogs: (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') ? parsed.dailyLogs : {}
+      topics: normalizeArray(parsed.topics).map(t => ({ ...t })),
+      dailyLogs: (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') ? parsed.dailyLogs : {},
+      velocityStartDate: ''
     };
+    migrated = true;
   }
 
   state.subtests = nextSubtests;
@@ -247,10 +485,19 @@ export function applyPayloadToState(parsed) {
   if (parsed.tryoutTarget && !Number.isNaN(Number(parsed.tryoutTarget))) {
     state.tryoutTarget = Number(parsed.tryoutTarget);
   }
+  state.calendarEvents = normalizeArray(parsed.calendarEvents);
+  state.calendarNotes = (parsed.calendarNotes && typeof parsed.calendarNotes === 'object') ? parsed.calendarNotes : {};
 
-  ALL_SUBTESTS.forEach(s => syncSubtestIntegrity(s.id));
+  ALL_SUBTESTS.forEach(s => {
+    syncSubtestIntegrity(s.id);
+    if (normalizeSubtestVelocity(state.subtests[s.id], todayIso)) {
+      migrated = true;
+    }
+  });
+
   const curData = getActiveSubtestData();
   state.expandedChapters = new Set(curData.chapters.map(c => c.name));
+  return { migrated };
 }
 
 export function resetAllToClean() {
@@ -261,6 +508,10 @@ export function resetAllToClean() {
   state.expandedChapters.clear();
   state.checklistChapter = 'all';
   state.boardChapter = 'all';
+  state.calendarEvents = [];
+  state.calendarNotes = {};
+  state.velocityMode = 'auto';
+  state.baselineMode = false;
 }
 
 export function loadLocalState() {
@@ -270,7 +521,8 @@ export function loadLocalState() {
       resetAllToClean();
       return;
     }
-    applyPayloadToState(JSON.parse(raw));
+    const { migrated } = applyPayloadToState(JSON.parse(raw));
+    if (migrated) saveLocalState();
   } catch (err) {
     console.warn("Gagal membaca localStorage:", err);
     resetAllToClean();
@@ -280,10 +532,12 @@ export function loadLocalState() {
 export function saveLocalState() {
   try {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
-      version: 2,
+      version: 3,
       subtests: state.subtests,
       tryouts: state.tryouts,
       tryoutTarget: state.tryoutTarget,
+      calendarEvents: state.calendarEvents,
+      calendarNotes: state.calendarNotes,
       updatedAt: new Date().toISOString()
     }));
   } catch (err) {
@@ -328,10 +582,12 @@ export async function saveStateToCloud(silent = false) {
   try {
     const userDataRef = ref(db, `users/${currentUser.uid}/utbk_progress`);
     await set(userDataRef, {
-      version: 2,
+      version: 3,
       subtests: state.subtests,
       tryouts: state.tryouts,
       tryoutTarget: state.tryoutTarget,
+      calendarEvents: state.calendarEvents,
+      calendarNotes: state.calendarNotes,
       updatedAt: new Date().toISOString()
     });
     onStatusChangeCallback('saved');
@@ -381,14 +637,19 @@ function subscribeToRealtimeDb() {
     (snapshot) => {
       if (snapshot.exists()) {
         isRemoteUpdating = true;
-        applyPayloadToState(snapshot.val());
+        const { migrated } = applyPayloadToState(snapshot.val());
         isRemoteUpdating = false;
         saveLocalState();
         onDataChangeCallback();
         onStatusChangeCallback('saved');
+        // Persist hasil migrasi baseline/velocityStartDate ke cloud sekali saja
+        if (migrated) saveStateToCloud(true);
       } else {
-        // Jika database cloud benar-benar kosong, simpan data lokal hanya jika sudah terisi
-        const hasAnyData = ALL_SUBTESTS.some(s => state.subtests[s.id].topics.length > 0 || state.subtests[s.id].chapters.length > 0) || state.tryouts.length > 0;
+        const hasAnyData =
+          ALL_SUBTESTS.some(s => state.subtests[s.id].topics.length > 0 || state.subtests[s.id].chapters.length > 0) ||
+          state.tryouts.length > 0 ||
+          state.calendarEvents.length > 0 ||
+          Object.keys(state.calendarNotes).length > 0;
         if (hasAnyData) saveStateToCloud(true);
         else onStatusChangeCallback('saved');
         onDataChangeCallback();
@@ -412,7 +673,6 @@ export async function loginWithEmail(email, password) {
 export async function logoutAccount() {
   if (!auth) return;
   await signOut(auth);
-  // Bersihkan tampilan dan cache lokal saat keluar agar kembali bersih
   localStorage.removeItem(LOCAL_STORAGE_KEY);
   resetAllToClean();
   onDataChangeCallback();
