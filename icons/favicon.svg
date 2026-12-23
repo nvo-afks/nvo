@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    .top-tri { fill: #181a1e; }
+    @media (prefers-color-scheme: dark) {
+      .top-tri { fill: #f8fafc; }
+    }
+  </style>
+  <polygon class="top-tri" points="32,7 44,29 20,29" />
+  <polygon points="18,33 30,57 4,57" fill="#0099e6" />
+  <polygon points="46,33 60,57 34,57" fill="#38bdf8" />
+  <circle cx="32" cy="41" r="6" fill="#0099e6" />
+</svg>
