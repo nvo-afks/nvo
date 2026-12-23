@@ -679,10 +679,16 @@ function bindEvents() {
   });
 
   const rateSlider = document.getElementById('rateSlider');
+  let sliderRafId = 0;
   rateSlider?.addEventListener('input', (e) => {
     state.velocityMode = 'manual';
     state.rate = parseFloat(e.target.value);
-    renderLineChart();
+    if (!sliderRafId) {
+      sliderRafId = requestAnimationFrame(() => {
+        sliderRafId = 0;
+        renderLineChart();
+      });
+    }
   });
 
   document.querySelectorAll('.preset-btn').forEach(btn => {

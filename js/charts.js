@@ -132,6 +132,7 @@ export function renderLineChart() {
   const actualSeries = Array.from(pointsMap.values()).sort((a, b) => a.x - b.x);
   const lastPoint = actualSeries[actualSeries.length - 1];
   const minX = Math.min(DAY_START, actualSeries[0].x);
+  const yMax = isPct ? 100 : Math.ceil((Math.max(10, stats.activeTotal) + 8) / 10) * 10;
   const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, activeRate);
 
   const datasets = [
@@ -196,65 +197,76 @@ export function renderLineChart() {
     }
   }
 
-  if (lineChart) lineChart.destroy();
-  lineChart = new Chart(ctx, {
-    type: 'line',
-    data: { datasets },
-    plugins: [milestonePlugin],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 240 },
-      interaction: { mode: 'nearest', axis: 'x', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: cDark,
-          cornerRadius: 0,
-          borderColor: cActual,
-          borderWidth: 1,
-          titleFont: { family: 'JetBrains Mono, monospace', size: 11 },
-          bodyFont: { family: 'Plus Jakarta Sans, sans-serif', size: 12 },
-          padding: 10,
-          callbacks: {
-            title: (items) => items.length ? formatDateFromOffset(items[0].parsed.x) : '',
-            label: (item) => `${item.dataset.label}: ${formatNum(item.parsed.y, 1)}${isPct ? '%' : ' topik'}`,
-            afterBody: (items) => {
-              const act = items.find(i => i.datasetIndex === 0 && i.raw?.meta);
-              return act ? `Catatan: ${act.raw.meta.note}` : '';
+  // Perbarui data & skala langsung di tempat tanpa destroy() untuk mencegah lonjakan CPU
+  if (lineChart && lineChart.canvas === canvas) {
+    lineChart.data.datasets = datasets;
+    lineChart.options.scales.x.min = minX;
+    lineChart.options.scales.y.max = yMax;
+    lineChart.update('none');
+  } else {
+    if (lineChart) lineChart.destroy();
+    lineChart = new Chart(ctx, {
+      type: 'line',
+      data: { datasets },
+      plugins: [milestonePlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 240 },
+        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: cDark,
+            cornerRadius: 0,
+            borderColor: cActual,
+            borderWidth: 1,
+            titleFont: { family: 'JetBrains Mono, monospace', size: 11 },
+            bodyFont: { family: 'Plus Jakarta Sans, sans-serif', size: 12 },
+            padding: 10,
+            callbacks: {
+              title: (items) => items.length ? formatDateFromOffset(items[0].parsed.x) : '',
+              label: (item) => {
+                const pctMode = state.unit === 'percent';
+                return `${item.dataset.label}: ${formatNum(item.parsed.y, 1)}${pctMode ? '%' : ' topik'}`;
+              },
+              afterBody: (items) => {
+                const act = items.find(i => i.datasetIndex === 0 && i.raw?.meta);
+                return act ? `Catatan: ${act.raw.meta.note}` : '';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            min: minX,
+            max: DAY_APR1,
+            grid: { color: cGrid },
+            border: { color: cBorder },
+            ticks: {
+              color: cMuted,
+              font: { family: 'JetBrains Mono, monospace', size: 10 },
+              stepSize: 30,
+              autoSkipPadding: 18,
+              callback: (v) => formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '')
+            }
+          },
+          y: {
+            min: 0,
+            max: yMax,
+            grid: { color: cGrid },
+            border: { color: cBorder },
+            ticks: {
+              color: cMuted,
+              font: { family: 'JetBrains Mono, monospace', size: 10 },
+              callback: (v) => (state.unit === 'percent' ? `${v}%` : v)
             }
           }
         }
-      },
-      scales: {
-        x: {
-          type: 'linear',
-          min: minX,
-          max: DAY_APR1,
-          grid: { color: cGrid },
-          border: { color: cBorder },
-          ticks: {
-            color: cMuted,
-            font: { family: 'JetBrains Mono, monospace', size: 10 },
-            stepSize: 30,
-            autoSkipPadding: 18,
-            callback: (v) => formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '')
-          }
-        },
-        y: {
-          min: 0,
-          max: isPct ? 100 : Math.ceil((Math.max(10, stats.activeTotal) + 8) / 10) * 10,
-          grid: { color: cGrid },
-          border: { color: cBorder },
-          ticks: {
-            color: cMuted,
-            font: { family: 'JetBrains Mono, monospace', size: 10 },
-            callback: (v) => isPct ? `${v}%` : v
-          }
-        }
       }
-    }
-  });
+    });
+  }
 
   // Update angka laju & kontrol mode otomatis/simulasi
   const rateDisplay = document.getElementById('rateValueDisplay');
@@ -270,16 +282,17 @@ export function renderLineChart() {
   const autoBtn = document.getElementById('velocityAutoBtn');
   const manualBtn = document.getElementById('velocityManualBtn');
   if (autoBtn && manualBtn) {
-    const manualControls = document.getElementById('manualRateControls');
-  if (manualControls) {
-    manualControls.classList.toggle('hidden', state.velocityMode !== 'manual');
-  }
     autoBtn.className = state.velocityMode === 'auto'
       ? 'flex-1 py-1.5 text-[10px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
       : 'flex-1 py-1.5 text-[10px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
     manualBtn.className = state.velocityMode === 'manual'
       ? 'flex-1 py-1.5 text-[10px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
       : 'flex-1 py-1.5 text-[10px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
+  }
+
+  const manualControls = document.getElementById('manualRateControls');
+  if (manualControls) {
+    manualControls.classList.toggle('hidden', state.velocityMode !== 'manual');
   }
 
   const badgeEl = document.getElementById('rateModeBadge');
@@ -321,26 +334,30 @@ export function renderLineChart() {
 
   const breakdownEl = document.getElementById('velocityBreakdownRow');
   if (breakdownEl) {
-    const maxCount = Math.max(1, ...vel.dailyBuckets.map(b => b.count));
-    breakdownEl.innerHTML = vel.dailyBuckets.map((b, idx) => {
-      const hPct = b.count > 0 ? Math.max(22, Math.round((b.count / maxCount) * 100)) : 8;
-      const isToday = idx === vel.dailyBuckets.length - 1;
-      const isBeforeStart = vel.hasStarted && b.iso < vel.startIso;
-      const barColor = isBeforeStart
-        ? 'bg-slate-200/70'
-        : b.count > 0 ? (isToday ? 'bg-[#0099e6]' : 'bg-[#181a1e]') : 'bg-slate-200';
-      const title = isBeforeStart
-        ? `${formatIsoShort(b.iso)}: sebelum mulai kalibrasi`
-        : `${formatIsoShort(b.iso)}: ${b.count} materi`;
-      return `
-        <div class="flex flex-col items-center gap-1 flex-1" title="${title}">
-          <div class="w-full h-7 flex items-end bg-subtle/50">
-            <div class="w-full ${barColor}" style="height:${hPct}%"></div>
+    const breakdownSig = `${vel.hasStarted ? vel.startIso : 'none'}|${vel.dailyBuckets.map(b => `${b.iso}:${b.count}`).join(',')}`;
+    if (breakdownEl.dataset.sig !== breakdownSig) {
+      breakdownEl.dataset.sig = breakdownSig;
+      const maxCount = Math.max(1, ...vel.dailyBuckets.map(b => b.count));
+      breakdownEl.innerHTML = vel.dailyBuckets.map((b, idx) => {
+        const hPct = b.count > 0 ? Math.max(22, Math.round((b.count / maxCount) * 100)) : 8;
+        const isToday = idx === vel.dailyBuckets.length - 1;
+        const isBeforeStart = vel.hasStarted && b.iso < vel.startIso;
+        const barColor = isBeforeStart
+          ? 'bg-slate-200/70'
+          : b.count > 0 ? (isToday ? 'bg-[#0099e6]' : 'bg-[#181a1e]') : 'bg-slate-200';
+        const title = isBeforeStart
+          ? `${formatIsoShort(b.iso)}: sebelum mulai kalibrasi`
+          : `${formatIsoShort(b.iso)}: ${b.count} materi`;
+        return `
+          <div class="flex flex-col items-center gap-1 flex-1" title="${title}">
+            <div class="w-full h-7 flex items-end bg-subtle/50">
+              <div class="w-full ${barColor}" style="height:${hPct}%"></div>
+            </div>
+            <span class="text-[9px] font-mono ${isToday ? 'txt-accent font-bold' : 'txt-muted'}">${isBeforeStart ? '·' : b.count}</span>
           </div>
-          <span class="text-[9px] font-mono ${isToday ? 'txt-accent font-bold' : 'txt-muted'}">${isBeforeStart ? '·' : b.count}</span>
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
   }
 
   const outLinear = document.getElementById('outDateLinear');
