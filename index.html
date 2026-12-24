@@ -422,10 +422,26 @@
                 <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">01 // PROYEKSI TRAJEKTORI</div>
                 <h2 class="font-display text-base sm:text-lg font-bold txt-primary mt-0.5">Kurva Peningkatan & Simulasi Laju</h2>
               </div>
-              <div class="flex items-center gap-1 border border-def p-0.5 bg-subtle self-start">
-                <button data-model="linear" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted cursor-pointer">LINIER</button>
-                <button data-model="sigmoid" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted cursor-pointer">SIGMOID</button>
-                <button data-model="both" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer">KEDUANYA</button>
+            <div class="flex flex-wrap items-center gap-2 self-start">
+                <!-- Rentang Sumbu X: Penuh vs Per Bulan -->
+                <div class="flex items-center gap-1 border border-def p-0.5 bg-subtle">
+                  <button data-range="all" type="button" class="range-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer">PENUH</button>
+                  <button data-range="month" type="button" class="range-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer">BULAN</button>
+                </div>
+
+                <!-- Navigasi Bulan (hanya tampil saat mode BULAN) -->
+                <div id="chartMonthNav" class="hidden items-center border border-def bg-subtle">
+                  <button id="chartPrevMonthBtn" type="button" title="Bulan sebelumnya" class="px-2 py-1 text-[11px] font-mono txt-secondary hover:bg-surface disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">‹</button>
+                  <span id="chartMonthLabel" class="px-2 py-1 text-[11px] font-mono font-semibold txt-primary min-w-[78px] text-center">Des 2026</span>
+                  <button id="chartNextMonthBtn" type="button" title="Bulan berikutnya" class="px-2 py-1 text-[11px] font-mono txt-secondary hover:bg-surface disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">›</button>
+                </div>
+
+                <!-- Model Proyeksi -->
+                <div class="flex items-center gap-1 border border-def p-0.5 bg-subtle">
+                  <button data-model="linear" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted cursor-pointer">LINIER</button>
+                  <button data-model="sigmoid" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted cursor-pointer">SIGMOID</button>
+                  <button data-model="both" type="button" class="model-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer">KEDUANYA</button>
+                </div>
               </div>
             </div>
 

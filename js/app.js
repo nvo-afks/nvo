@@ -5,7 +5,7 @@ import {
   loadLocalState, resetAllToClean, triggerAutoSave, initFirebase,
   loginWithEmail, logoutAccount, applyPayloadToState
 } from "./store.js";
-import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryoutCharts } from "./charts.js";
+import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryoutCharts, getChartMonthBounds } from "./charts.js";
 import { updateCountdownAndKPIs, renderChapterDetailPanel, renderChecklist, renderMasteryBoard, renderTryoutView } from "./views.js";
 import { initCalendarModule, renderCalendarView } from "./calendar.js";
 
@@ -676,6 +676,34 @@ function bindEvents() {
       });
       renderLineChart();
     });
+  });
+
+  document.querySelectorAll('.range-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.chartRange = btn.dataset.range;
+      if (state.chartRange === 'month' && !Number.isInteger(state.chartMonthOffset)) {
+        state.chartMonthOffset = 0;
+      }
+      renderLineChart();
+    });
+  });
+
+  document.getElementById('chartPrevMonthBtn')?.addEventListener('click', () => {
+    const { minOff } = getChartMonthBounds();
+    const cur = Number.isInteger(state.chartMonthOffset) ? state.chartMonthOffset : 0;
+    if (cur > minOff) {
+      state.chartMonthOffset = cur - 1;
+      renderLineChart();
+    }
+  });
+
+  document.getElementById('chartNextMonthBtn')?.addEventListener('click', () => {
+    const { maxOff } = getChartMonthBounds();
+    const cur = Number.isInteger(state.chartMonthOffset) ? state.chartMonthOffset : 0;
+    if (cur < maxOff) {
+      state.chartMonthOffset = cur + 1;
+      renderLineChart();
+    }
   });
 
   const rateSlider = document.getElementById('rateSlider');

@@ -57,6 +57,8 @@ export const state = {
   activeTab: 'analytics',    // 'analytics' | 'checklist' | 'mastery'
   unit: 'percent',           // 'percent' | 'count'
   model: 'both',             // 'linear' | 'sigmoid' | 'both'
+  chartRange: 'all',         // 'all' | 'month'
+  chartMonthOffset: 0,       // 0 = bulan berjalan, -/+ = geser bulan
   velocityMode: 'auto',      // 'auto' | 'manual'
   baselineMode: false,       // true = centang dianggap penguasaan awal (tidak masuk laju)
   rate: 1.17,
@@ -510,6 +512,8 @@ export function resetAllToClean() {
   state.boardChapter = 'all';
   state.calendarEvents = [];
   state.calendarNotes = {};
+  state.chartRange = 'all';
+  state.chartMonthOffset = 0;
   state.velocityMode = 'auto';
   state.baselineMode = false;
 }
