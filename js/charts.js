@@ -69,12 +69,31 @@ const milestonePlugin = {
       ctx.setLineDash([]);
       ctx.font = '600 9.5px "JetBrains Mono", monospace';
       ctx.fillStyle = m.color;
-      ctx.textAlign = m.day === DAY_APR1 ? 'right' : 'left';
-      ctx.fillText(m.label, m.day === DAY_APR1 ? xPos - 5 : xPos + 5, top + 11);
+      const nearRight = (x.right - xPos) < 48;
+      ctx.textAlign = nearRight ? 'right' : 'left';
+      ctx.fillText(m.label, nearRight ? xPos - 5 : xPos + 5, top + 11);
     });
     ctx.restore();
   }
 };
+
+const CHART_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function toLocalIso(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function getChartMonthBounds() {
+  const base = new Date(`${getTodayIso()}T00:00:00`);
+  const curIdx = base.getFullYear() * 12 + base.getMonth();
+  return {
+    minOff: (2026 * 12 + 7) - curIdx,  // Agu 2026
+    maxOff: (2027 * 12 + 3) - curIdx   // Apr 2027
+  };
+}
 
 export function renderLineChart() {
   const canvas = document.getElementById('progressLineChart');
@@ -131,7 +150,48 @@ export function renderLineChart() {
 
   const actualSeries = Array.from(pointsMap.values()).sort((a, b) => a.x - b.x);
   const lastPoint = actualSeries[actualSeries.length - 1];
-  const minX = Math.min(DAY_START, actualSeries[0].x);
+
+  // Hitung rentang sumbu X (PENUH vs PER BULAN)
+  const isMonthMode = state.chartRange === 'month';
+  const { minOff, maxOff } = getChartMonthBounds();
+  const rawOffset = Number.isInteger(state.chartMonthOffset) ? state.chartMonthOffset : 0;
+  const clampedOffset = Math.min(maxOff, Math.max(minOff, rawOffset));
+  state.chartMonthOffset = clampedOffset;
+
+  let xMin = Math.min(DAY_START, actualSeries[0].x);
+  let xMax = DAY_APR1;
+  let stepSize = 30;
+  let monthLabel = '';
+
+  if (isMonthMode) {
+    const baseDate = new Date(`${getTodayIso()}T00:00:00`);
+    const monthStart = new Date(baseDate.getFullYear(), baseDate.getMonth() + clampedOffset, 1);
+    const monthEnd = new Date(baseDate.getFullYear(), baseDate.getMonth() + clampedOffset + 1, 0);
+    xMin = isoToDayOffset(toLocalIso(monthStart));
+    xMax = isoToDayOffset(toLocalIso(monthEnd));
+    stepSize = 5;
+    monthLabel = `${CHART_MONTH_NAMES[monthStart.getMonth()]} ${monthStart.getFullYear()}`;
+  }
+
+  // Sinkronisasi tampilan tombol rentang & navigasi bulan
+  document.querySelectorAll('.range-btn').forEach(b => {
+    const active = b.dataset.range === (isMonthMode ? 'month' : 'all');
+    b.className = active
+      ? 'range-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
+      : 'range-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
+  });
+  const monthNavEl = document.getElementById('chartMonthNav');
+  if (monthNavEl) {
+    monthNavEl.classList.toggle('hidden', !isMonthMode);
+    monthNavEl.classList.toggle('flex', isMonthMode);
+  }
+  const monthLabelEl = document.getElementById('chartMonthLabel');
+  if (monthLabelEl && monthLabel) monthLabelEl.textContent = monthLabel;
+  const prevMonthBtn = document.getElementById('chartPrevMonthBtn');
+  if (prevMonthBtn) prevMonthBtn.disabled = clampedOffset <= minOff;
+  const nextMonthBtn = document.getElementById('chartNextMonthBtn');
+  if (nextMonthBtn) nextMonthBtn.disabled = clampedOffset >= maxOff;
+
   const yMax = isPct ? 100 : Math.ceil((Math.max(10, stats.activeTotal) + 8) / 10) * 10;
   const proj = computeProjections(lastPoint.x, lastPoint.done, stats.activeTotal, activeRate);
 
@@ -197,10 +257,12 @@ export function renderLineChart() {
     }
   }
 
-  // Perbarui data & skala langsung di tempat tanpa destroy() untuk mencegah lonjakan CPU
+  // Perbarui data & batas sumbu X langsung di tempat tanpa destroy() untuk mencegah lonjakan CPU
   if (lineChart && lineChart.canvas === canvas) {
     lineChart.data.datasets = datasets;
-    lineChart.options.scales.x.min = minX;
+    lineChart.options.scales.x.min = xMin;
+    lineChart.options.scales.x.max = xMax;
+    lineChart.options.scales.x.ticks.stepSize = stepSize;
     lineChart.options.scales.y.max = yMax;
     lineChart.update('none');
   } else {
@@ -240,16 +302,23 @@ export function renderLineChart() {
         scales: {
           x: {
             type: 'linear',
-            min: minX,
-            max: DAY_APR1,
+            min: xMin,
+            max: xMax,
             grid: { color: cGrid },
             border: { color: cBorder },
             ticks: {
               color: cMuted,
               font: { family: 'JetBrains Mono, monospace', size: 10 },
-              stepSize: 30,
+              stepSize,
               autoSkipPadding: 18,
-              callback: (v) => formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '')
+              callback: (v, index, ticks) => {
+                const lastVal = ticks[ticks.length - 1]?.value;
+                const minGap = state.chartRange === 'month' ? 3 : 15;
+                if (index < ticks.length - 1 && lastVal !== undefined && (lastVal - v) < minGap) {
+                  return '';
+                }
+                return formatDateFromOffset(v).replace(' 2026', '').replace(' 2027', '');
+              }
             }
           },
           y: {
