@@ -8,6 +8,7 @@ import {
 import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryoutCharts, getChartMonthBounds } from "./charts.js";
 import { updateCountdownAndKPIs, renderChapterDetailPanel, renderChecklist, renderMasteryBoard, renderTryoutView } from "./views.js";
 import { initCalendarModule, renderCalendarView } from "./calendar.js";
+import { initNewsModule, renderNewsView } from "./news.js";
 
 let pendingConfirmAction = null;
 
@@ -107,11 +108,13 @@ function renderAll() {
   const subtestView = document.getElementById('view-subtest');
   const tryoutView = document.getElementById('view-tryout');
   const calendarView = document.getElementById('view-calendar');
+  const newsView = document.getElementById('view-news');
 
   if (state.activeView === 'calendar') {
     mainHeader?.classList.add('hidden');
     subtestView.classList.add('hidden');
     tryoutView.classList.add('hidden');
+    newsView?.classList.add('hidden');
     calendarView?.classList.remove('hidden');
     const mobileBadge = document.getElementById('mobileSubtestBadge');
     if (mobileBadge) mobileBadge.textContent = 'KAL';
@@ -119,8 +122,21 @@ function renderAll() {
     return;
   }
 
+  if (state.activeView === 'news') {
+    mainHeader?.classList.add('hidden');
+    subtestView.classList.add('hidden');
+    tryoutView.classList.add('hidden');
+    calendarView?.classList.add('hidden');
+    renderNewsView();
+    document.getElementById('view-news')?.classList.remove('hidden');
+    const mobileBadge = document.getElementById('mobileSubtestBadge');
+    if (mobileBadge) mobileBadge.textContent = 'NEWS';
+    return;
+  }
+
   mainHeader?.classList.remove('hidden');
   calendarView?.classList.add('hidden');
+  newsView?.classList.add('hidden');
 
   if (state.activeView === 'tryout') {
     subtestView.classList.add('hidden');
@@ -173,6 +189,7 @@ function updateActiveNavStyles() {
     btn.classList.toggle('is-active', active);
   });
   document.getElementById('navTryoutBtn').classList.toggle('is-active', state.activeView === 'tryout');
+  document.getElementById('navNewsBtn')?.classList.toggle('is-active', state.activeView === 'news');
   document.getElementById('navCalendarSidebarBtn')?.classList.toggle('is-active', state.activeView === 'calendar');
 }
 
@@ -380,6 +397,21 @@ function openCalendarPage() {
 
   runPageTransition('NVO', 'KALENDER', 'KALENDER', () => {
     state.activeView = 'calendar';
+    updateActiveNavStyles();
+    renderAll();
+  });
+}
+
+function openNewsPage() {
+  if (state.activeView === 'news') {
+    closeMobileDrawer();
+    return;
+  }
+
+  closeMobileDrawer();
+
+  runPageTransition('NVO', 'BERITA', 'BERITA', () => {
+    state.activeView = 'news';
     updateActiveNavStyles();
     renderAll();
   });
@@ -642,6 +674,7 @@ function bindEvents() {
     btn.addEventListener('click', () => selectSubtest(btn.dataset.subtest));
   });
   document.getElementById('navTryoutBtn').addEventListener('click', openTryoutPage);
+  document.getElementById('navNewsBtn')?.addEventListener('click', openNewsPage);
 
   const calSideBtn = document.getElementById('navCalendarSidebarBtn');
   if (calSideBtn) {
@@ -1021,7 +1054,8 @@ function bindEvents() {
       tryouts: state.tryouts,
       tryoutTarget: state.tryoutTarget,
       calendarEvents: state.calendarEvents,
-      calendarNotes: state.calendarNotes
+      calendarNotes: state.calendarNotes,
+      savedNews: state.savedNews
     }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1083,6 +1117,18 @@ function bindEvents() {
           showToast('Data kalender dikosongkan.', 'success');
         }
       );
+    } else if (state.activeView === 'news') {
+      openConfirmModal(
+        'Kosongkan Berita Tersimpan?',
+        'Seluruh daftar berita yang dibookmark akan dihapus permanen.',
+        'Kosongkan Bookmark',
+        () => {
+          state.savedNews = [];
+          triggerAutoSave({ recordLog: false });
+          renderAll();
+          showToast('Daftar berita tersimpan dikosongkan.', 'success');
+        }
+      );
     } else {
       const sub = SUBTEST_MAP[state.activeSubtest];
       openConfirmModal(
@@ -1109,6 +1155,7 @@ loadLocalState();
 bindEvents();
 syncModeButtons();
 updateActiveNavStyles();
+initNewsModule({ onToast: showToast });
 renderAll();
 initTransitionImages();
 initFirebase({

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'utbk-pk-v11';
+const CACHE_NAME = 'utbk-pk-v13';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './js/charts.js',
   './js/views.js',
   './js/calendar.js',
+  './js/news.js',
   './js/app.js',
   './icons/favicon.svg',
 ];
@@ -41,6 +42,21 @@ self.addEventListener('fetch', (event) => {
     url.hostname === 'identitytoolkit.googleapis.com' ||
     url.hostname === 'securetoken.googleapis.com';
   if (isDynamicApi) return;
+
+  if (url.pathname.endsWith('/data/news.json')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./data/news.json', clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match('./data/news.json'))
+    );
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

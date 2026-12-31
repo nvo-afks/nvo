@@ -50,6 +50,7 @@ export const state = {
   tryoutTarget: 700,
   calendarEvents: [],
   calendarNotes: {},
+  savedNews: [],
 
   // State navigasi & UI
   activeView: 'subtest',     // 'subtest' | 'tryout' | 'calendar'
@@ -489,6 +490,7 @@ export function applyPayloadToState(parsed) {
   }
   state.calendarEvents = normalizeArray(parsed.calendarEvents);
   state.calendarNotes = (parsed.calendarNotes && typeof parsed.calendarNotes === 'object') ? parsed.calendarNotes : {};
+  state.savedNews = normalizeArray(parsed.savedNews);
 
   ALL_SUBTESTS.forEach(s => {
     syncSubtestIntegrity(s.id);
@@ -512,6 +514,7 @@ export function resetAllToClean() {
   state.boardChapter = 'all';
   state.calendarEvents = [];
   state.calendarNotes = {};
+  state.savedNews = [];
   state.chartRange = 'all';
   state.chartMonthOffset = 0;
   state.velocityMode = 'auto';
@@ -542,6 +545,7 @@ export function saveLocalState() {
       tryoutTarget: state.tryoutTarget,
       calendarEvents: state.calendarEvents,
       calendarNotes: state.calendarNotes,
+      savedNews: state.savedNews,
       updatedAt: new Date().toISOString()
     }));
   } catch (err) {
@@ -592,6 +596,7 @@ export async function saveStateToCloud(silent = false) {
       tryoutTarget: state.tryoutTarget,
       calendarEvents: state.calendarEvents,
       calendarNotes: state.calendarNotes,
+      savedNews: state.savedNews,
       updatedAt: new Date().toISOString()
     });
     onStatusChangeCallback('saved');
