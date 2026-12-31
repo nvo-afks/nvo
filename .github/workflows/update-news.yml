@@ -1,0 +1,36 @@
+name: Update News Feed
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fetch and merge RSS news
+        run: node scripts/fetch-news.mjs
+
+      - name: Commit updated news.json if changed
+        run: |
+          if [ -n "$(git status --porcelain data/news.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/news.json
+            git commit -m "chore(news): update feed"
+            git push
+          else
+            echo "Tidak ada berita baru."
+          fi
