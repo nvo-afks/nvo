@@ -613,6 +613,12 @@ function updateHomeScene(now, immediate = false) {
 
   if (!vp.stickyH) measureViewport();
 
+    const liveH = window.innerHeight || vp.h;
+    if (liveH !== vp.h) {
+      vp.h = liveH;
+      vp.viewH = Math.max(1, liveH - vp.stickyTop);
+    }
+
   const { h: vh, stickyTop, stickyW, stickyH, viewH, portalEndDist } = vp;
 
   // ========================================================================
@@ -1143,14 +1149,19 @@ function bindHomeEvents(container) {
     scheduleHomeFrame();
   }, { passive: true });
 
-  window.addEventListener('resize', () => {
-    if (container.classList.contains('hidden') || ptnMotion.resizeRafId) return;
-    ptnMotion.resizeRafId = requestAnimationFrame(() => {
-      ptnMotion.resizeRafId = 0;
-      updateTrackControls();
-      syncHomeImmediate();
-    });
-  }, { passive: true });
+  const onViewportResize = () => {
+      if (container.classList.contains('hidden') || ptnMotion.resizeRafId) return;
+      ptnMotion.resizeRafId = requestAnimationFrame(() => {
+        ptnMotion.resizeRafId = 0;
+        updateTrackControls();
+        syncHomeImmediate();
+      });
+    };
+
+    window.addEventListener('resize', onViewportResize, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onViewportResize, { passive: true });
+    }
 }
 
 export function setHomeHeroImage(url) {

@@ -12,7 +12,7 @@
 .hm-root {
   --hm-shift-x: -2.5rem; /* Geser posisi 4 segitiga Hero ke kiri di desktop */
   --hm-vh: calc(100svh - 56px);
-  --hm-sticky-vh: calc(100vh - 56px);
+  --hm-sticky-vh: 100vh;
   position: relative;
   width: 100%;
   background-color: var(--bg-page);
@@ -21,14 +21,13 @@
 
 @supports (height: 100lvh) {
   .hm-root {
-    --hm-sticky-vh: calc(max(100lvh, 100dvh) - 56px);
+    --hm-sticky-vh: 100lvh;
   }
 }
 
 @media (min-width: 1024px) {
   .hm-root {
     --hm-vh: 100svh;
-    --hm-sticky-vh: 100vh;
   }
 }
 
@@ -661,9 +660,10 @@
 
 /* Lapisan latar belakang sticky: portal segitiga membesar lalu terkunci sebagai background penuh */
 /* Lapisan latar belakang sticky: selalu penuh hingga dasar layar saat Chrome fullscreen */
+/* Lapisan latar belakang sticky: penuh 100lvh dari top: 0 (rapi di belakang header mobile z-30) */
 .hm-ptn-sticky {
   position: sticky;
-  top: 56px;
+  top: 0;
   height: var(--hm-sticky-vh);
   width: 100%;
   overflow: hidden;
@@ -691,7 +691,7 @@
   will-change: opacity, transform;
 }
 
-/* Portal segitiga yang membesar sejak perbatasan NEWS hingga layar penuh */
+/* Portal segitiga (tanpa will-change: clip-path agar FBO tidak terkunci di tinggi svh Chrome Android) */
 .hm-ptn-portal {
   position: absolute;
   inset: 0;
@@ -699,7 +699,6 @@
   overflow: hidden;
   background-color: var(--sb-top-bg);
   opacity: 0;
-  will-change: clip-path, opacity;
 }
 
 /* Dua lapis latar belakang untuk transisi crossfade halus (Gambar 1 -> Gambar 2) */
@@ -734,16 +733,16 @@
   }
 }
 
+/* Scrim warna solid (SolidColorLayer): bebas bug cull-rect gradient saat address bar Chrome Android sembunyi */
 .hm-ptn-scrim {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 2;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(17, 18, 21, 0.34) 0%, rgba(17, 18, 21, 0.78) 100%),
-    linear-gradient(180deg, rgba(17, 18, 21, 0.38) 0%, rgba(17, 18, 21, 0.68) 55%, rgba(17, 18, 21, 0.88) 100%);
+  background-color: rgba(17, 18, 21, 0.86);
   opacity: 0.08;
   pointer-events: none;
-  will-change: opacity;
 }
 
 /* Lapisan konten yang terus bergulir ke bawah di atas latar sticky */
