@@ -276,53 +276,51 @@
   line-height: 1;
 }
 
-.hm-scroll-svg {
+.hm-scroll-chevs {
+  position: relative;
   width: 20px;
   height: 22px;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   color: var(--accent);
-  overflow: visible;
 }
 
-.hm-scroll-cue.is-on-dark .hm-scroll-svg {
+.hm-scroll-cue.is-on-dark .hm-scroll-chevs {
   color: var(--accent-light);
 }
 
-.hm-chev-1,
-.hm-chev-2 {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
+.hm-chev {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
   animation: hmChevCascade 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
 }
 
 .hm-chev-2 {
+  margin-top: -1px;
   animation-delay: 0.25s;
 }
 
-.hm-scroll-cue.is-hidden .hm-chev-1,
-.hm-scroll-cue.is-hidden .hm-chev-2 {
+.hm-scroll-cue.is-hidden .hm-chev {
   animation-play-state: paused;
+  will-change: auto;
 }
 
 @keyframes hmChevCascade {
   0%, 100% {
     opacity: 0.3;
-    transform: translateY(-2px);
+    transform: translate3d(0, -2px, 0) rotate(45deg);
   }
   50% {
     opacity: 1;
-    transform: translateY(2px);
+    transform: translate3d(0, 2px, 0) rotate(45deg);
   }
 }
-
-@keyframes hmFadeUp {
-  0%   { opacity: 0; transform: translate3d(0, 10px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
 /* ============================================================================
    2. SEKSI NEWS (IN / OUT REVEAL + CAROUSEL MAKS 5 BERITA BERGAMBAR)
    ============================================================================ */
@@ -1151,6 +1149,213 @@
 .hm-ptn-top-btn:hover {
   background-color: var(--accent);
   border-color: var(--accent);
+}
+
+/* Navbar Mobile: otomatis ubah ikon 3-bar & teks NVO jadi putih saat di atas latar gelap */
+#mobileHeader {
+  transition: border-color 0.28s var(--ease-sharp);
+}
+
+#mobileHeader .txt-primary {
+  transition: color 0.28s var(--ease-sharp);
+}
+
+#mobileHeader.is-on-dark {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+#mobileHeader.is-on-dark .txt-primary {
+  color: #ffffff;
+}
+
+/* ============================================================================
+   4. AKSES CEPAT WORKSPACE (7 SUBTEST + TRYOUT TRACKER)
+   ============================================================================ */
+.hm-nav-hub {
+  max-width: 820px;
+  margin: clamp(9rem, 24vh, 15rem) auto 0;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.hm-nav-hub-head {
+  text-align: center;
+}
+
+.hm-nav-hub-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--accent-light);
+  text-transform: uppercase;
+}
+
+.hm-nav-hub-title {
+  margin-top: 0.35rem;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(1.15rem, 2.4vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+}
+
+.hm-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.hm-nav-group-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(203, 213, 225, 0.72);
+  text-transform: uppercase;
+}
+
+.hm-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .hm-nav-grid-tps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hm-nav-grid-tl  { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.hm-nav-slot {
+  display: flex;
+}
+
+.hm-nav-tile {
+  width: 100%;
+  /* ...properti lainnya tetap sama... */
+}
+
+.hm-nav-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.85rem 0.9rem;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background-color: rgba(17, 18, 21, 0.68);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    border-color 0.22s var(--ease-sharp),
+    background-color 0.22s var(--ease-sharp),
+    transform 0.22s var(--ease-sharp);
+}
+
+.hm-nav-tile:hover {
+  border-color: var(--accent-light);
+  background-color: rgba(24, 26, 30, 0.9);
+  transform: translateY(-2px);
+}
+
+.hm-nav-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hm-nav-tile-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--accent-light);
+}
+
+.hm-nav-tile-arrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  transition: transform 0.22s var(--ease-sharp), color 0.22s var(--ease-sharp);
+}
+
+.hm-nav-tile:hover .hm-nav-tile-arrow {
+  color: var(--accent-light);
+  transform: translateX(3px);
+}
+
+.hm-nav-tile-name {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(241, 245, 249, 0.88);
+}
+
+.hm-nav-tryout-wrap {
+  padding-top: 0.25rem;
+}
+
+.hm-nav-tryout-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background-color: rgba(0, 153, 230, 0.18);
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.22s var(--ease-sharp),
+    border-color 0.22s var(--ease-sharp),
+    transform 0.22s var(--ease-sharp);
+}
+
+.hm-nav-tryout-btn:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.hm-nav-tryout-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hm-nav-tryout-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(224, 242, 254, 0.85);
+  text-transform: uppercase;
+}
+
+.hm-nav-tryout-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.hm-nav-tryout-arrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--accent-light);
+  transition: transform 0.22s var(--ease-sharp), color 0.22s var(--ease-sharp);
+}
+
+.hm-nav-tryout-btn:hover .hm-nav-tryout-arrow {
+  color: #ffffff;
+  transform: translateX(4px);
 }
 
 /* Hormati pengaturan aksesibilitas perangkat untuk hemat baterai/CPU */

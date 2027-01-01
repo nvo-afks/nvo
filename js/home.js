@@ -21,6 +21,16 @@ const TOP_10_PTN = [
   { rank: '10', code: 'UNHAS', name: 'Universitas Hasanuddin',              city: 'Makassar',   landmark: 'Rektorat UNHAS',     side: 'right', shape: 'up', stagger: true,  photo: './assets/ptn/unhas.jpg', scale: 1.10, x: '-2%', y: '-2%',  url: 'https://www.unhas.ac.id' }
 ];
 
+const HOME_SUBTESTS = [
+  { id: 'PU',  group: 'TPS', name: 'Penalaran Umum' },
+  { id: 'PPU', group: 'TPS', name: 'Pengetahuan & Pemahaman Umum' },
+  { id: 'PBM', group: 'TPS', name: 'Pemahaman Bacaan & Menulis' },
+  { id: 'PK',  group: 'TPS', name: 'Pengetahuan Kuantitatif' },
+  { id: 'LBI', group: 'TL',  name: 'Literasi Bahasa Indonesia' },
+  { id: 'LBE', group: 'TL',  name: 'Literasi Bahasa Inggris' },
+  { id: 'PM',  group: 'TL',  name: 'Penalaran Matematika' }
+];
+
 const HTML_ESC_MAP = {
   '&': '&amp;',
   '<': '&lt;',
@@ -72,6 +82,7 @@ const vp = {
 
 // Cache elemen DOM statis Home agar tidak querySelector berulang di rAF/scroll
 const dom = {
+  mobileHeader: null,
   root: null,
   hero: null,
   newsSection: null,
@@ -102,6 +113,7 @@ const newsDom = {
 
 // Cache nilai style terakhir untuk menghindari penulisan DOM berulang
 const paintCache = {
+  headerDark: null,
   hasBg2: false,
   ptnIdleTop: false,
   stickyVisible: null,
@@ -119,6 +131,8 @@ const paintCache = {
 
 let itemMidYs = new Float32Array(0);
 let onOpenNewsFn = () => {};
+let onSelectSubtestFn = () => {};
+let onOpenTryoutFn = () => {};
 let revealObserver = null;
 let heroObserver = null;
 let boundContainer = null;
@@ -339,6 +353,56 @@ function buildPtnBandHtml(ptn) {
   `;
 }
 
+function buildQuickNavHubHtml() {
+  const tpsList = HOME_SUBTESTS.filter((s) => s.group === 'TPS');
+  const tlList = HOME_SUBTESTS.filter((s) => s.group === 'TL');
+
+  const renderBtn = (s, idx) => `
+    <div class="hm-nav-slot" data-hm-scroll-item="tile" data-hm-order="${idx}">
+      <button type="button" class="hm-nav-tile" data-hm-subtest="${escapeHtml(s.id)}">
+        <div class="hm-nav-tile-top">
+          <span class="hm-nav-tile-code">${escapeHtml(s.id)}</span>
+          <span class="hm-nav-tile-arrow" aria-hidden="true">→</span>
+        </div>
+        <div class="hm-nav-tile-name">${escapeHtml(s.name)}</div>
+      </button>
+    </div>
+  `;
+
+  return `
+    <div class="hm-nav-hub">
+      <div class="hm-nav-hub-head" data-hm-scroll-item="hub-item">
+        <div class="hm-nav-hub-kicker">WORKSPACE</div>
+        <h3 class="hm-nav-hub-title">SUBTEST &amp; TRYOUT</h3>
+      </div>
+
+      <div class="hm-nav-group">
+        <div class="hm-nav-group-label" data-hm-scroll-item="hub-item">TPS // TES POTENSI SKOLASTIK</div>
+        <div class="hm-nav-grid hm-nav-grid-tps">
+          ${tpsList.map(renderBtn).join('')}
+        </div>
+      </div>
+
+      <div class="hm-nav-group">
+        <div class="hm-nav-group-label" data-hm-scroll-item="hub-item">TL // TES LITERASI</div>
+        <div class="hm-nav-grid hm-nav-grid-tl">
+          ${tlList.map(renderBtn).join('')}
+        </div>
+      </div>
+
+      <div class="hm-nav-tryout-wrap" data-hm-scroll-item="tile" data-hm-order="0">
+        <button id="homeOpenTryoutBtn" type="button" class="hm-nav-tryout-btn">
+          <div class="hm-nav-tryout-left">
+            <span class="hm-nav-tryout-kicker">STATISTIK &amp; RIWAYAT NILAI</span>
+            <span class="hm-nav-tryout-title">TRYOUT TRACKER</span>
+          </div>
+          <span class="hm-nav-tryout-arrow" aria-hidden="true">──▸</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function buildHomeMarkup() {
   const ptnBg1 = PTN_BG_IMAGE_1 || homeUi.heroImage;
   const ptnBg2 = PTN_BG_IMAGE_2;
@@ -489,6 +553,8 @@ function buildHomeMarkup() {
           ${TOP_10_PTN.map(buildPtnBandHtml).join('')}
         </div>
 
+        ${buildQuickNavHubHtml()}
+
         <div class="hm-ptn-end" data-hm-scroll-item="end">
           <button id="homeScrollTopBtn" type="button" class="hm-ptn-top-btn">
             <span>↑</span>
@@ -500,10 +566,10 @@ function buildHomeMarkup() {
 
     <button id="homeScrollDownBtn" type="button" class="hm-scroll-cue" aria-label="Gulir ke bawah">
       <span id="homeScrollLabel" class="hm-scroll-label">SCROLL</span>
-      <svg class="hm-scroll-svg" viewBox="0 0 20 24" aria-hidden="true">
-        <polyline class="hm-chev-1" points="4,4 10,10 16,4" />
-        <polyline class="hm-chev-2" points="4,13 10,19 16,13" />
-      </svg>
+      <span class="hm-scroll-chevs" aria-hidden="true">
+        <span class="hm-chev hm-chev-1"></span>
+        <span class="hm-chev hm-chev-2"></span>
+      </span>
     </button>
   `;
 }
@@ -524,16 +590,20 @@ function cacheHomeDom(container) {
   dom.bgImg1 = container.querySelector('#hmPtnBgImg1');
   dom.bgImg2 = container.querySelector('#hmPtnBgImg2');
   dom.anchorTri = container.querySelector('#hmPtnAnchorTri');
+  dom.mobileHeader = document.getElementById('mobileHeader');
 
   const itemEls = container.querySelectorAll('[data-hm-scroll-item]');
   dom.scrollItems = Array.from(itemEls, (el) => {
     const kind = el.dataset.hmScrollItem;
     const isBand = kind === 'band';
+    const isTile = kind === 'tile';
     return {
       el,
       kind,
       isBand,
-      isEnd: kind === 'end',
+      isTile,
+      isEnd: kind === 'end' || isTile || kind === 'hub-item',
+      order: Number(el.dataset.hmOrder) || 0,
       dirX: el.dataset.side === 'left' ? -1 : 1,
       centerCol: isBand ? el.querySelector('.hm-ptn-col-center') : null,
       triCluster: isBand ? el.querySelector('.hm-ptn-tri-cluster') : null,
@@ -544,6 +614,7 @@ function cacheHomeDom(container) {
 
   itemMidYs = new Float32Array(dom.scrollItems.length);
 
+  paintCache.headerDark = null;
   paintCache.hasBg2 = Boolean(dom.bgImg2 && dom.bgImg2.dataset.unavailable !== '1');
   paintCache.ptnIdleTop = false;
   paintCache.stickyVisible = null;
@@ -610,6 +681,10 @@ function updateHomeScene(now, immediate = false) {
     if (dom.ptnSticky && paintCache.stickyVisible !== false) {
       dom.ptnSticky.style.visibility = 'hidden';
       paintCache.stickyVisible = false;
+    }
+    if (dom.mobileHeader && paintCache.headerDark !== false) {
+      dom.mobileHeader.classList.remove('is-on-dark');
+      paintCache.headerDark = false;
     }
     return true;
   }
@@ -718,6 +793,15 @@ function updateHomeScene(now, immediate = false) {
     }
   }
 
+  // Navbar Mobile: ubah ke putih tepat saat latar gelap portal mencapai bagian atas layar
+  if (dom.mobileHeader) {
+    const isHeaderDark = dom.ptnTrack ? (trackTop < 56 && portalP > 0.58) : false;
+    if (paintCache.headerDark !== isHeaderDark) {
+      dom.mobileHeader.classList.toggle('is-on-dark', isHeaderDark);
+      paintCache.headerDark = isHeaderDark;
+    }
+  }
+
   // Tampilkan latar fixed PTN hanya ketika seksi PTN masuk viewport
   if (dom.ptnSticky) {
     const shouldShowSticky = !isPtnAtRestTop;
@@ -821,12 +905,24 @@ function updateHomeScene(now, immediate = false) {
       }
     }
 
-    // 4. Animasi IN / OUT & Parallax setiap item (skip item tersembunyi di luar layar)
+    // 4. Animasi IN / OUT & Parallax setiap item (BAGIAN INI YANG BERUBAH)
+    const isNarrow = vp.w < 640;
     for (let i = 0; i < itemCount; i++) {
       const item = items[i];
       const v = (itemMidYs[i] - stickyTop) / viewH;
 
-      const enter = smoothstep((1.06 - v) / 0.28);
+      let enter;
+      if (item.isTile) {
+        // Stagger per kolom: di HP (2 kolom) kiri muncul dulu lalu kanan; di desktop berurutan 1-4
+        const colIdx = isNarrow ? (item.order % 2) : item.order;
+        const startV = 1.03 - colIdx * 0.075;
+        enter = smoothstep((startV - v) / 0.16);
+      } else if (item.kind === 'end') {
+        enter = smoothstep((1.05 - v) / 0.15);
+      } else {
+        enter = smoothstep((1.06 - v) / 0.28);
+      }
+
       const exit = item.isEnd ? 1 : smoothstep((v + 0.08) / 0.26);
       const vis = enter * exit;
 
@@ -852,6 +948,10 @@ function updateHomeScene(now, immediate = false) {
           const ghostY = clamp((0.5 - v) * 28, -24, 24);
           item.ghost.style.transform = `translate3d(0, ${ghostY.toFixed(1)}px, 0)`;
         }
+      } else if (item.isTile) {
+        const shiftY = (1 - enter) * 22;
+        const scale = 0.94 + 0.06 * enter;
+        item.el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
       } else {
         const shiftY = (1 - enter) * 24 - (1 - exit) * 16;
         item.el.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
@@ -1138,6 +1238,17 @@ function bindHomeEvents(container) {
       return;
     }
 
+    const subtestBtn = e.target.closest('[data-hm-subtest]');
+    if (subtestBtn) {
+      onSelectSubtestFn(subtestBtn.dataset.hmSubtest);
+      return;
+    }
+
+    if (e.target.closest('#homeOpenTryoutBtn')) {
+      onOpenTryoutFn();
+      return;
+    }
+
     const prevBtn = e.target.closest('#homeNewsPrevBtn');
     const nextBtn = e.target.closest('#homeNewsNextBtn');
     if (prevBtn || nextBtn) {
@@ -1194,8 +1305,10 @@ export function setHomeHeroImage(url) {
   }
 }
 
-export function initHomeModule({ onOpenNews } = {}) {
+export function initHomeModule({ onOpenNews, onSelectSubtest, onOpenTryout } = {}) {
   if (typeof onOpenNews === 'function') onOpenNewsFn = onOpenNews;
+  if (typeof onSelectSubtest === 'function') onSelectSubtestFn = onSelectSubtest;
+  if (typeof onOpenTryout === 'function') onOpenTryoutFn = onOpenTryout;
   const container = ensureHomeContainer();
   bindHomeEvents(container);
 }
@@ -1220,4 +1333,21 @@ export function renderHomeView() {
 
   loadHomeNews(container, false);
   requestAnimationFrame(syncHomeImmediate);
+}
+
+export function leaveHomeView() {
+  if (ptnMotion.rafId) {
+    cancelAnimationFrame(ptnMotion.rafId);
+    ptnMotion.rafId = 0;
+  }
+
+  const header = dom.mobileHeader || document.getElementById('mobileHeader');
+  if (header) header.classList.remove('is-on-dark');
+  paintCache.headerDark = false;
+
+  if (dom.scrollCue) dom.scrollCue.classList.add('is-hidden');
+  paintCache.cueHidden = true;
+
+  if (dom.ptnSticky) dom.ptnSticky.style.visibility = 'hidden';
+  paintCache.stickyVisible = false;
 }

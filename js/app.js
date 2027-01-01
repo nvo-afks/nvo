@@ -9,7 +9,7 @@ import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryo
 import { updateCountdownAndKPIs, renderChapterDetailPanel, renderChecklist, renderMasteryBoard, renderTryoutView } from "./views.js";
 import { initCalendarModule, renderCalendarView } from "./calendar.js";
 import { initNewsModule, renderNewsView } from "./news.js";
-import { initHomeModule, renderHomeView, setHomeHeroImage } from "./home.js";
+import { initHomeModule, renderHomeView, setHomeHeroImage, leaveHomeView } from "./home.js";
 
 const ROUTE_STORAGE_KEY = 'nvo_active_route_v1';
 const VALID_VIEWS = new Set(['home', 'subtest', 'tryout', 'calendar', 'news']);
@@ -295,8 +295,9 @@ function renderAll() {
     return;
   }
 
-  el.homeView ||= document.getElementById('view-home');
+el.homeView ||= document.getElementById('view-home');
   el.homeView?.classList.add('hidden');
+  leaveHomeView();
   el.contentWrap?.classList.remove('hidden');
 
   if (state.activeView === 'calendar') {
@@ -1298,7 +1299,11 @@ bindEvents();
 syncModeButtons();
 syncSubTabUi(false);
 updateActiveNavStyles();
-initHomeModule({ onOpenNews: openNewsPage });
+initHomeModule({
+  onOpenNews: openNewsPage,
+  onSelectSubtest: selectSubtest,
+  onOpenTryout: openTryoutPage
+});
 initNewsModule({ onToast: showToast });
 initTransitionImages();
 renderAll();
