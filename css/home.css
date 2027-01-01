@@ -12,21 +12,31 @@
 .hm-root {
   --hm-shift-x: -2.5rem; /* Geser posisi 4 segitiga Hero ke kiri di desktop */
   --hm-vh: calc(100svh - 56px);
+  --hm-sticky-vh: calc(100vh - 56px);
   position: relative;
   width: 100%;
   background-color: var(--bg-page);
   overflow-x: clip;
 }
 
-@media (min-width: 1024px) {
+@supports (height: 100lvh) {
   .hm-root {
-    --hm-vh: 100svh;
+    --hm-sticky-vh: calc(max(100lvh, 100dvh) - 56px);
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .hm-root {
-    --hm-shift-x: -3.75rem;
+    --hm-vh: 100svh;
+    --hm-sticky-vh: 100vh;
+  }
+}
+
+@supports (height: 100lvh) {
+  @media (min-width: 1024px) {
+    .hm-root {
+      --hm-sticky-vh: max(100lvh, 100dvh);
+    }
   }
 }
 
@@ -650,14 +660,14 @@
 }
 
 /* Lapisan latar belakang sticky: portal segitiga membesar lalu terkunci sebagai background penuh */
+/* Lapisan latar belakang sticky: selalu penuh hingga dasar layar saat Chrome fullscreen */
 .hm-ptn-sticky {
   position: sticky;
   top: 56px;
-  height: var(--hm-vh);
+  height: var(--hm-sticky-vh);
   width: 100%;
   overflow: hidden;
   background-color: var(--bg-page);
-  contain: paint style;
   z-index: 1;
 }
 
@@ -745,9 +755,18 @@
   padding-bottom: clamp(4.5rem, 12vh, 7rem);
 }
 
+/* Lapisan konten yang terus bergulir ke bawah di atas latar sticky */
+.hm-ptn-flow {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  margin-top: calc(-1 * var(--hm-sticky-vh));
+  padding-bottom: clamp(4.5rem, 12vh, 7rem);
+}
+
 /* Ruang gulir untuk fase pembesaran portal sebelum konten mulai naik dari bawah */
 .hm-ptn-intro-spacer {
-  height: calc(1.72 * var(--hm-vh));
+  height: calc(1.72 * var(--hm-sticky-vh));
   pointer-events: none;
 }
 

@@ -79,7 +79,7 @@ body {
   overflow-x: hidden;
   overflow-x: clip;
 }
-
+#mainContentContainer.hidden { display: none; }
 /* Utilitas Warna Berbasis Variabel */
 .bg-page          { background-color: var(--bg-page); }
 .bg-surface       { background-color: var(--bg-surface); }
