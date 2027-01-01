@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T07:22:03.049Z",
+  "updatedAt": "2027-01-01T13:01:53.388Z",
   "categories": [
     {
       "id": "utbk-snbt",
@@ -11,6 +11,51 @@
     }
   ],
   "items": [
+    {
+      "id": "CBMiswFBVV95cUxPaDUzRGROa0IzY1hQV3hmSnNWQU1ORTRzSFJVUnlBQjBVT1pUWmM3WHctZFY4OUp4aEo0cTd2YlYzNlphanpNR3BRcUo1NWlOaFc5OENpVDYtbXpnNEJocXBycWFKNnNORlhLM2ROdTF4REg1ODdlY29PQUFOckpRYWh4dkduOEFPRm5Sb3Nmby1CVXA4RWdIQk42ejA1bG9zUWxWb1RYaDhDb1JaU25UWlVhQQ",
+      "category": "utbk-snbt",
+      "title": "​Perbedaan Akun SNPMB Siswa dan Sekolah, Kenali Fungsinya!",
+      "source": "Medcom.id",
+      "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPaDUzRGROa0IzY1hQV3hmSnNWQU1ORTRzSFJVUnlBQjBVT1pUWmM3WHctZFY4OUp4aEo0cTd2YlYzNlphanpNR3BRcUo1NWlOaFc5OENpVDYtbXpnNEJocXBycWFKNnNORlhLM2ROdTF4REg1ODdlY29PQUFOckpRYWh4dkduOEFPRm5Sb3Nmby1CVXA4RWdIQk42ejA1bG9zUWxWb1RYaDhDb1JaU25UWlVhQQ?oc=5",
+      "image": "",
+      "publishedAt": "2027-01-01T11:34:00.000Z"
+    },
+    {
+      "id": "CBMiswFBVV95cUxPaDUzRGROa0IzY1hQV3hmSnNWQU1ORTRzSFJVUnlBQjBVT1pUWmM3WHctZFY4OUp4aEo0cTd2YlYzNlphanpNR3BRcUo1NWlOaFc5OENpVDYtbXpnNEJocXBycWFKNnNORlhLM2ROdTF4REg1ODdlY29PQUFOckpRYWh4dkduOEFPRm5Sb3Nmby1CVXA4RWdIQk42ejA1bG9zUWxWb1RYaDhDb1JaU25UWlVhQQ",
+      "category": "snpmb",
+      "title": "​Perbedaan Akun SNPMB Siswa dan Sekolah, Kenali Fungsinya!",
+      "source": "Medcom.id",
+      "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPaDUzRGROa0IzY1hQV3hmSnNWQU1ORTRzSFJVUnlBQjBVT1pUWmM3WHctZFY4OUp4aEo0cTd2YlYzNlphanpNR3BRcUo1NWlOaFc5OENpVDYtbXpnNEJocXBycWFKNnNORlhLM2ROdTF4REg1ODdlY29PQUFOckpRYWh4dkduOEFPRm5Sb3Nmby1CVXA4RWdIQk42ejA1bG9zUWxWb1RYaDhDb1JaU25UWlVhQQ?oc=5",
+      "image": "",
+      "publishedAt": "2027-01-01T11:34:00.000Z"
+    },
+    {
+      "id": "CBMiswFBVV95cUxQc0syeVZDdFRiZnV2NFJxVUJMYkRpUmtYcGllYVp2Tk1NTW1YOWRuZVF6SEpFVFZraHM4SmxOd2RqcXQzcHVHMnp2Ny1tVzlBc18wRERENmhhSG51TWtsRVdISnZjLXZTVEx4YkhQbjAwamtkOS10OFJnRTN3eEJ2akpuTmJNLXBscUF2ZXB3b3NHaHpuelJSaGo2a3k1VjgtYWlnM3k1RmlySWU5eFQtWXI1RQ",
+      "category": "snpmb",
+      "title": "Jangan Sampai Terlambat, Unkhair Ingatkan Sekolah Segera Isi PDSS SNBP 2027",
+      "source": "Terbitmalut.com",
+      "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQc0syeVZDdFRiZnV2NFJxVUJMYkRpUmtYcGllYVp2Tk1NTW1YOWRuZVF6SEpFVFZraHM4SmxOd2RqcXQzcHVHMnp2Ny1tVzlBc18wRERENmhhSG51TWtsRVdISnZjLXZTVEx4YkhQbjAwamtkOS10OFJnRTN3eEJ2akpuTmJNLXBscUF2ZXB3b3NHaHpuelJSaGo2a3k1VjgtYWlnM3k1RmlySWU5eFQtWXI1RQ?oc=5",
+      "image": "",
+      "publishedAt": "2027-01-01T11:12:13.000Z"
+    },
+    {
+      "id": "CBMixAFBVV95cUxPa1AySEZSSHA3czRwZEJOTDdUZWxvRnZodk1oamlUT3J5eE94ZmtEUGlud0N0ODFZWHZObFptdkhTd0RBNHlLRk1fOG1XNlhXZVFRbTF5TnZYTjN5NkFLMmc5YkF4VTNWUWRwWEJuWk1pZ0NyUUoxT3c4UDZLWG5nZXZMQXZ5LVZONXdFTExBbDgwZ1ZiLU12TzlGaXNtOW9jVWlVYnZnRzBlWkdmTlhCR05HTFVnZ2VSdVE0QS1kWVRNWnBq",
+      "category": "utbk-snbt",
+      "title": "Referensi SNBP dan SNBT 2027: Ini 10 PTN Terbaik di Semarang dan Solo",
+      "source": "Medcom.id",
+      "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPa1AySEZSSHA3czRwZEJOTDdUZWxvRnZodk1oamlUT3J5eE94ZmtEUGlud0N0ODFZWHZObFptdkhTd0RBNHlLRk1fOG1XNlhXZVFRbTF5TnZYTjN5NkFLMmc5YkF4VTNWUWRwWEJuWk1pZ0NyUUoxT3c4UDZLWG5nZXZMQXZ5LVZONXdFTExBbDgwZ1ZiLU12TzlGaXNtOW9jVWlVYnZnRzBlWkdmTlhCR05HTFVnZ2VSdVE0QS1kWVRNWnBq?oc=5",
+      "image": "",
+      "publishedAt": "2027-01-01T08:04:00.000Z"
+    },
+    {
+      "id": "CBMiwgFBVV95cUxQSTN0bVV6NFhkdTFrYXdyYmlWdTZicXBVRXFhaV96VzNHOVozY2FfelQzbTV4M2hvMDgxZmlzTGJzbDVoUDl1MnpiVjJVenM4Ql92WjVsaGhjWlRPdjdjVG1MV1dJRk1Mb2o3UEV0Rk1JYTNCSWJ5REdWajVHa3R2S1FvSU9yWHRTWTZia1F5cV85b28wRjEybWR1LXczV01URVRsMjVjR0FQd0hoVWRkOUxueWVsclFqRTkyeGQ4blNmUQ",
+      "category": "snpmb",
+      "title": "Jelang Peluncuran SNPMB 2027, Calon Mahasiswa Diminta Pantau Lima Poin Penting Ini",
+      "source": "MAN 3 Bungo",
+      "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQSTN0bVV6NFhkdTFrYXdyYmlWdTZicXBVRXFhaV96VzNHOVozY2FfelQzbTV4M2hvMDgxZmlzTGJzbDVoUDl1MnpiVjJVenM4Ql92WjVsaGhjWlRPdjdjVG1MV1dJRk1Mb2o3UEV0Rk1JYTNCSWJ5REdWajVHa3R2S1FvSU9yWHRTWTZia1F5cV85b28wRjEybWR1LXczV01URVRsMjVjR0FQd0hoVWRkOUxueWVsclFqRTkyeGQ4blNmUQ?oc=5",
+      "image": "",
+      "publishedAt": "2027-01-01T07:32:19.000Z"
+    },
     {
       "id": "CBMiZ0FVX3lxTE9RaEtQUmxEVzR3cG5hUnp3UDhDcVB6V3hsREpYX25OQi1fNUg2eUhkME16Q1RvbHFmQ3IzYWVEb1ZRMFZZWHBmUm5wZks4bnIwOS10enBnNWlQUnQ3NHdicm5SeC1pT1k",
       "category": "utbk-snbt",
@@ -118,15 +163,6 @@
       "link": "https://edukasi.sindonews.com/read/1788955/211/incar-kampus-its-lewat-snbp-2027-kenali-mapel-pendukung-sesuai-jurusan-1798708322",
       "image": "https://pict.sindonews.com/dyn/850/pena/news/2026/12/31/211/1788955/incar-kampus-its-lewat-snbp-2027-kenali-mapel-pendukung-sesuai-jurusan-auy.jpg",
       "publishedAt": "2026-12-31T09:40:59.000Z"
-    },
-    {
-      "id": "CBMiwgFBVV95cUxQSTN0bVV6NFhkdTFrYXdyYmlWdTZicXBVRXFhaV96VzNHOVozY2FfelQzbTV4M2hvMDgxZmlzTGJzbDVoUDl1MnpiVjJVenM4Ql92WjVsaGhjWlRPdjdjVG1MV1dJRk1Mb2o3UEV0Rk1JYTNCSWJ5REdWajVHa3R2S1FvSU9yWHRTWTZia1F5cV85b28wRjEybWR1LXczV01URVRsMjVjR0FQd0hoVWRkOUxueWVsclFqRTkyeGQ4blNmUQ",
-      "category": "snpmb",
-      "title": "Jelang Peluncuran SNPMB 2027, Calon Mahasiswa Diminta Pantau Lima Poin Penting Ini",
-      "source": "MAN 3 Bungo",
-      "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQSTN0bVV6NFhkdTFrYXdyYmlWdTZicXBVRXFhaV96VzNHOVozY2FfelQzbTV4M2hvMDgxZmlzTGJzbDVoUDl1MnpiVjJVenM4Ql92WjVsaGhjWlRPdjdjVG1MV1dJRk1Mb2o3UEV0Rk1JYTNCSWJ5REdWajVHa3R2S1FvSU9yWHRTWTZia1F5cV85b28wRjEybWR1LXczV01URVRsMjVjR0FQd0hoVWRkOUxueWVsclFqRTkyeGQ4blNmUQ?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-31T07:39:29.000Z"
     },
     {
       "id": "CBMioAFBVV95cUxOVGd0NC1vWGlUZ1NfczRDbUhWVW5TRTcxeEhuYUgtdnhMTHR6LWJGYzdON1RCeEt4YWNYcFQxVFBoUmJWanFsZ21KdUxUeHIyVFlMWDZoRm1MWFl2amcxd0diQU9kRU5xUFI4UDh2ZVRrRTN3a2Y5eTRIRXpJTlF0MExZOVJBdncxWUlhbzVoTGhTUXd5RVdVSGlqU0JrbE9J0gGjAUFVX3lxTFA5WlV2YXdpUzBOVlJGaVdmRWZhY0t2Y1gxT0Fkakg4dlBGQnhBMUozLWZEOTdOMUJUS0VhQUpmVU5JdmxMMC1LOGZVVDg0djlyMWR4QUNxT013US1UWHpQUEQ2aVlGQXFKUjUzR1pZUzVBdzJ4dVdnN0plUmg1bjFqMi1Nb1NhNGtNVk1vbzR2REhVbnlaNUVfQ2ItTmZxS3QzZ00",
@@ -660,11 +696,11 @@
       "publishedAt": "2026-12-29T15:47:31.000Z"
     },
     {
-      "id": "CBMi0gFBVV95cUxQSGtvZGcyY1ZJaG82NzRUOVBGa19DN0JSeE1FTmUzcFJCMkQ5Y293aUJpWEdMdWJOcEI2VmxQUVRWamZHcGdOSFNsWng5NzhPLWtQWlZVaEJobWRHUWZyVy1zaGNMaVJYelQteW52eWQwdFEwSjhBdHNXNVlDNEMyVmp1QlBmeG83Z19OOWJzak5lWmlNODQyYjZGS3VfbFl0ZTFOY21tek9wNXFsdUI1NVFjQVJzWFVDT2g0Q0hLZnp5TEd2SjZpbFFZblhwUXc1V2c",
+      "id": "CBMi0wFBVV95cUxOODRoXzd0OFVoS1VMOFFrckRhVTJFWVFGTUlzdHowTWthclZCTUhPbEY0d0FjWlhqVnRVdFdINm9QcmpPS2NYd3ItWGpjT1hyd1hybFVaZDlta2cyQUpNbm1GZUVjbWFGX0xzTGNCay1TdFpGamR4QzQ3SXFNc0hlMjhGTldUcDhqbXVmbEk5S2tKMXF1M09VYnZmdlJWY0NnTFAza3VFYWZxdWpkSUlUNkR5aW1BQmhfWGFONV9VMFdCaFQtRGRhdy1SYkVnTHBhM1RJ",
       "category": "snpmb",
       "title": "Akun SNPMB 2027 Dibuka 4 Januari, Sekolah Perlu Siapkan Hal Ini Sebelum Registrasi",
-      "source": "Jatim TIMES",
-      "link": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxQSGtvZGcyY1ZJaG82NzRUOVBGa19DN0JSeE1FTmUzcFJCMkQ5Y293aUJpWEdMdWJOcEI2VmxQUVRWamZHcGdOSFNsWng5NzhPLWtQWlZVaEJobWRHUWZyVy1zaGNMaVJYelQteW52eWQwdFEwSjhBdHNXNVlDNEMyVmp1QlBmeG83Z19OOWJzak5lWmlNODQyYjZGS3VfbFl0ZTFOY21tek9wNXFsdUI1NVFjQVJzWFVDT2g0Q0hLZnp5TEd2SjZpbFFZblhwUXc1V2c?oc=5",
+      "source": "MalangTIMES",
+      "link": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxOODRoXzd0OFVoS1VMOFFrckRhVTJFWVFGTUlzdHowTWthclZCTUhPbEY0d0FjWlhqVnRVdFdINm9QcmpPS2NYd3ItWGpjT1hyd1hybFVaZDlta2cyQUpNbm1GZUVjbWFGX0xzTGNCay1TdFpGamR4QzQ3SXFNc0hlMjhGTldUcDhqbXVmbEk5S2tKMXF1M09VYnZmdlJWY0NnTFAza3VFYWZxdWpkSUlUNkR5aW1BQmhfWGFONV9VMFdCaFQtRGRhdy1SYkVnTHBhM1RJ?oc=5",
       "image": "",
       "publishedAt": "2026-12-29T11:43:00.000Z"
     },
@@ -919,6 +955,15 @@
       "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5uelVGQUdYRlZxODRaN05qMEdWejM4TnFlaG9UVEZGVDJSLWxocDAtSHUyRG5fUldPMEtqVllab0o4ME80ZlEtTm5yTnlNRHYxc3p5NWdBbGxHeFNScFBSQks5Z1FvY0k?oc=5",
       "image": "",
       "publishedAt": "2026-12-29T05:37:32.000Z"
+    },
+    {
+      "id": "CBMi6AFBVV95cUxOTXJfSjctOEJ1di1MWUxFWmhXbU5qNWFZeDI2MXdpRnBvb1BtbGVNRkZrTUVUbXVyM1ppek9WdUpCMXctWk5tblBqVVdtbDduV1BsR0c4X1BPVDZiSzF4ZExqa2I2ZW1OWDlsMXFnXy1uQUNmY2tMcDJ1TXpCeHpOZUFDWHJ3Z0hHdXlDeEk4NmJQRUpiWGV2Nm5tZjNsc1dzckNvNl9kM1pENlU2QWVpQzJKUWRaU3FDNHlLT1lnR3kxN1Y3T3lqYkoyQ0g0eHNQOHZyX0hlc3pDRlR1b3U2SEM2R2NDb1kt",
+      "category": "snpmb",
+      "title": "Kuota SNBP Sekolah Akreditasi B dan C Naik, Wakil Rektor UNEJ Imbau Sekolah Segera Kawal Data PDSS dan Finalisasi Akun",
+      "source": "Universitas Jember",
+      "link": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxOTXJfSjctOEJ1di1MWUxFWmhXbU5qNWFZeDI2MXdpRnBvb1BtbGVNRkZrTUVUbXVyM1ppek9WdUpCMXctWk5tblBqVVdtbDduV1BsR0c4X1BPVDZiSzF4ZExqa2I2ZW1OWDlsMXFnXy1uQUNmY2tMcDJ1TXpCeHpOZUFDWHJ3Z0hHdXlDeEk4NmJQRUpiWGV2Nm5tZjNsc1dzckNvNl9kM1pENlU2QWVpQzJKUWRaU3FDNHlLT1lnR3kxN1Y3T3lqYkoyQ0g0eHNQOHZyX0hlc3pDRlR1b3U2SEM2R2NDb1kt?oc=5",
+      "image": "",
+      "publishedAt": "2026-12-29T05:34:08.000Z"
     },
     {
       "id": "https://www.detik.com/edu/seleksi-masuk-pt/d-8817977/ada-kesempatan-sanggah-kuota-sekolah-snbp-2027-begini-caranya",
@@ -1506,6 +1551,15 @@
       "publishedAt": "2026-12-18T08:00:00.000Z"
     },
     {
+      "id": "CBMijgFBVV95cUxNTTZ1T0JyWjRzcmw3YzgxQXVSeGI0czJwMzdiQ2ttY2lTU2JfZGRXeXFSNnZ6UDJ2REV4WURWUkVkTWNmbXpTNVlIZ2ZJNThxWmVuTGVCa0F3Rmd3by1LdVg4QWlhUmFncGRLcnl2cklpVW5SVW5TUnpSdlNiTXQ4aDdObTFtYlNFVEx2dlhn",
+      "category": "snpmb",
+      "title": "SNPMB 2027 Diluncurkan, Ini 5 Perubahan Pentingnya",
+      "source": "Chanelmuslim.com",
+      "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNTTZ1T0JyWjRzcmw3YzgxQXVSeGI0czJwMzdiQ2ttY2lTU2JfZGRXeXFSNnZ6UDJ2REV4WURWUkVkTWNmbXpTNVlIZ2ZJNThxWmVuTGVCa0F3Rmd3by1LdVg4QWlhUmFncGRLcnl2cklpVW5SVW5TUnpSdlNiTXQ4aDdObTFtYlNFVEx2dlhn?oc=5",
+      "image": "",
+      "publishedAt": "2026-12-18T08:00:00.000Z"
+    },
+    {
       "id": "CBMiW0FVX3lxTE8ya0xyWjJXZDdwUm0wdnJDLV9uNGhCWkNEbmt4eEZmTldjSFphTHhjWmtfc3JrWXR0UmRWaG1hYllxT1Y5ckZTUlFOUXhPTVRKVUtrSURvRHBkX2c",
       "category": "snpmb",
       "title": "PELUNCURAN SNPMB TAHUN 2027",
@@ -1641,20 +1695,20 @@
       "publishedAt": "2026-12-15T10:34:19.000Z"
     },
     {
-      "id": "CBMiiwFBVV95cUxON2phc0cxTzdIeXBxQzVvUE43SzlaNUEzUG9pSXZnd19nSHVYOG5zTEZWZ1lfamRwSC1GRmdJVVR3TjB4dW5mWXlXTEttaWd1ck5feXlXMHVhd25WbWhVQi1nalhIMjV5X3hHVWY2NDQ4RWtQRUwwSnlzTHdReGpaNkhNdVdJSzZFMk4w",
-      "category": "utbk-snbt",
-      "title": "Berikut Informasi Penerimaan Mahasiswa Baru Jalur SNBT 2027",
-      "source": "uinjkt.ac.id",
-      "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxON2phc0cxTzdIeXBxQzVvUE43SzlaNUEzUG9pSXZnd19nSHVYOG5zTEZWZ1lfamRwSC1GRmdJVVR3TjB4dW5mWXlXTEttaWd1ck5feXlXMHVhd25WbWhVQi1nalhIMjV5X3hHVWY2NDQ4RWtQRUwwSnlzTHdReGpaNkhNdVdJSzZFMk4w?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
       "id": "CBMi3gFBVV95cUxOa0hPTk1LVmRNN2hNcGFnZ2pvYWNVUXdOZHRxODhXTS02Y1hBNXlDZ3ZrOWZCUG9zLVFtNUk4c2JhUXI4WWV1MXhPcHk3NHQzcnhwZC1DWFppcXhaellmbDFfQmdienk4aEhYTEFHV0xIRTRKYXR1ZFJYT3ZRWjh5djhfV3h4NnVXbzRZZW1jM1YzemhlNVAyeWR4a2dMQlJseVNhYUdMaFZQN3hMN2x2dlJiZVN6UFJ2WU9heE9GY0FyREhGdHdDdkdpNjNMWjh0Yy1ibk1uTzJjelFsTHc",
       "category": "utbk-snbt",
       "title": "Jadwal SNBP dan SNBT 2027 Lengkap: Cek Batas Registrasi Akun hingga Pengumuman Hasil",
       "source": "InfoPublik",
       "link": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxOa0hPTk1LVmRNN2hNcGFnZ2pvYWNVUXdOZHRxODhXTS02Y1hBNXlDZ3ZrOWZCUG9zLVFtNUk4c2JhUXI4WWV1MXhPcHk3NHQzcnhwZC1DWFppcXhaellmbDFfQmdienk4aEhYTEFHV0xIRTRKYXR1ZFJYT3ZRWjh5djhfV3h4NnVXbzRZZW1jM1YzemhlNVAyeWR4a2dMQlJseVNhYUdMaFZQN3hMN2x2dlJiZVN6UFJ2WU9heE9GY0FyREhGdHdDdkdpNjNMWjh0Yy1ibk1uTzJjelFsTHc?oc=5",
+      "image": "",
+      "publishedAt": "2026-12-15T08:00:00.000Z"
+    },
+    {
+      "id": "CBMiiwFBVV95cUxON2phc0cxTzdIeXBxQzVvUE43SzlaNUEzUG9pSXZnd19nSHVYOG5zTEZWZ1lfamRwSC1GRmdJVVR3TjB4dW5mWXlXTEttaWd1ck5feXlXMHVhd25WbWhVQi1nalhIMjV5X3hHVWY2NDQ4RWtQRUwwSnlzTHdReGpaNkhNdVdJSzZFMk4w",
+      "category": "utbk-snbt",
+      "title": "Berikut Informasi Penerimaan Mahasiswa Baru Jalur SNBT 2027",
+      "source": "uinjkt.ac.id",
+      "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxON2phc0cxTzdIeXBxQzVvUE43SzlaNUEzUG9pSXZnd19nSHVYOG5zTEZWZ1lfamRwSC1GRmdJVVR3TjB4dW5mWXlXTEttaWd1ck5feXlXMHVhd25WbWhVQi1nalhIMjV5X3hHVWY2NDQ4RWtQRUwwSnlzTHdReGpaNkhNdVdJSzZFMk4w?oc=5",
       "image": "",
       "publishedAt": "2026-12-15T08:00:00.000Z"
     },
@@ -1711,51 +1765,6 @@
       "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNVk9XY0l6UGp5aFJnMFVlSjZETEtPbURnX1VHeUJPNElDZjVGOVFSM1lJUkwzNFlfTTFhZUxnUzY4ejlDc3lEWWRRTXBPeG9xNTVpVVB4ZzNIY1haQmFyNU1TZU95VHRNcWwzeVg5Zm11eUc2TTdkU0hCb2s0T3hJOGdkWmRkc0VjOHpCMmJXdDZzSmFKWFJ0MWdfMDVhLS0yNGNyYWZsaVJNcWZrOGlSNmU4bVcya21hdUE3azNEdHphUVFwa28wZGRR?oc=5",
       "image": "",
       "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
-      "id": "CBMif0FVX3lxTE9lU2I5NHFyOGZHZ3J4eUhiMmVwMHd5MkFYY05wcS1kT1pZdVU0V191Z0gwOUczejRfSmtrRVd3a0YzVnpXOE81UXZJTWN2TTZGcl80V3dFb2l5Mmd0RUlVUHI1WDJZRmJCTzdTVjY5QzBkS1pmdG4tdFFEcHVubWc",
-      "category": "snpmb",
-      "title": "Inilah Informasi dan Tahapan Pendaftaran SNBP 2027",
-      "source": "UIN Jakarta",
-      "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE9lU2I5NHFyOGZHZ3J4eUhiMmVwMHd5MkFYY05wcS1kT1pZdVU0V191Z0gwOUczejRfSmtrRVd3a0YzVnpXOE81UXZJTWN2TTZGcl80V3dFb2l5Mmd0RUlVUHI1WDJZRmJCTzdTVjY5QzBkS1pmdG4tdFFEcHVubWc?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
-      "id": "CBMingFBVV95cUxNNjB4T3E5dUhDMUltbG1ZRzZ2d2NSMTAzMDZJS1NfOFhEZWpJZWRaMWw4eWllM05pRTRHWXd4aTZZeXlZUVp3RDdkTFlLTTdGbzBZM3RtdjI0Z2hyQzZoTkhvZ2FrbWt4elQ0aFYyTnlNbktwalM1STFIckxjWGhWN2xWYi1EQlFLX1F5S1dxdFA1VXRCc2dvbDBISW1Bdw",
-      "category": "snpmb",
-      "title": "Tahapan SNPMB 2027 Dimulai, UTU Sediakan 28 Program Studi Untuk Calon Mahasiswa",
-      "source": "Universitas Teuku Umar",
-      "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNNjB4T3E5dUhDMUltbG1ZRzZ2d2NSMTAzMDZJS1NfOFhEZWpJZWRaMWw4eWllM05pRTRHWXd4aTZZeXlZUVp3RDdkTFlLTTdGbzBZM3RtdjI0Z2hyQzZoTkhvZ2FrbWt4elQ0aFYyTnlNbktwalM1STFIckxjWGhWN2xWYi1EQlFLX1F5S1dxdFA1VXRCc2dvbDBISW1Bdw?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
-      "id": "CBMiqAFBVV95cUxPakVnTm5zTkhCWHVMcmR5Nlo3VTFoNUt1YVR6bk1vZ2k1cnBxa3RzY3RTOUtKTGhYb0NUNWJaTDBXTHRWMlBZeF95V1JlOW5OMEpINnNHTlAyQW5UdVU5OGcwRndoV3FhRm1lY21BOU56RlVMYnNWQVpUNW9fTGZyWUoxMWtHb2Q2dHp3MnIyTkluOVE1Q3lRTGthTEdjXzRUVi1YRnNWdjI",
-      "category": "snpmb",
-      "title": "Jadwal dan Aturan Baru SNPMB 2027 Resmi Ditetapkan, Ini Poin-Poin Pentingnya",
-      "source": "Universitas Nusa Cendana",
-      "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPakVnTm5zTkhCWHVMcmR5Nlo3VTFoNUt1YVR6bk1vZ2k1cnBxa3RzY3RTOUtKTGhYb0NUNWJaTDBXTHRWMlBZeF95V1JlOW5OMEpINnNHTlAyQW5UdVU5OGcwRndoV3FhRm1lY21BOU56RlVMYnNWQVpUNW9fTGZyWUoxMWtHb2Q2dHp3MnIyTkluOVE1Q3lRTGthTEdjXzRUVi1YRnNWdjI?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
-      "id": "CBMiyAFBVV95cUxNSVpaUGYwNXc1QWxSZUhPaEtHb01sSDlacDJLcEJoT2ZOUXJFWkVoZ19hdjNzMXdSZngycHMzMXFjOC1LcENCSDhtZ1Y2MDNtdXc0TEp5TWs0cEU0cW1WblRxTmVTX0tLcXR2UEFoUU1xLUpOOFJheHRyS080M2hIYmVZa3VDSl8xc0F6b3J3YmxGTGg1UmtjMzgwUmxRRzd0cmtKSHhqQmg2RU05RUdGQmN0bEszSzhRcUVadzlSR0o0RU5falFHUdIBzgFBVV95cUxNd0p0V3pUZmgtT1RFT2ZuYzlkdXVZeGpELVo2Sk93M3JvWElBVEE5ekM3ekZoUUJjYm5MNEhNY3FJOWtTMlNDNllCRFhWaDZ5NFN5TURBS1FNNG5FSW11TkUyZW14X3VfRVhCQnM2LVNoME9ZZ19WT1RMMlR6MlB6TE5sX3dISEtIMkZZTU9yazVBTTRxWW01TEttWFdwUkNJTUsyLWxWbV82ekFkRGN2S2pVXzR0UlVQRy1icEJKb2N4MGhqWks4X1UyMFRXZw",
-      "category": "snpmb",
-      "title": "SNPMB 2027 Diluncurkan, Simak Aturan Seleksi Masuk PTN Tahun Depan",
-      "source": "CNN Indonesia",
-      "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNSVpaUGYwNXc1QWxSZUhPaEtHb01sSDlacDJLcEJoT2ZOUXJFWkVoZ19hdjNzMXdSZngycHMzMXFjOC1LcENCSDhtZ1Y2MDNtdXc0TEp5TWs0cEU0cW1WblRxTmVTX0tLcXR2UEFoUU1xLUpOOFJheHRyS080M2hIYmVZa3VDSl8xc0F6b3J3YmxGTGg1UmtjMzgwUmxRRzd0cmtKSHhqQmg2RU05RUdGQmN0bEszSzhRcUVadzlSR0o0RU5falFHUdIBzgFBVV95cUxNd0p0V3pUZmgtT1RFT2ZuYzlkdXVZeGpELVo2Sk93M3JvWElBVEE5ekM3ekZoUUJjYm5MNEhNY3FJOWtTMlNDNllCRFhWaDZ5NFN5TURBS1FNNG5FSW11TkUyZW14X3VfRVhCQnM2LVNoME9ZZ19WT1RMMlR6MlB6TE5sX3dISEtIMkZZTU9yazVBTTRxWW01TEttWFdwUkNJTUsyLWxWbV82ekFkRGN2S2pVXzR0UlVQRy1icEJKb2N4MGhqWks4X1UyMFRXZw?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-15T08:00:00.000Z"
-    },
-    {
-      "id": "CBMitwFBVV95cUxQNW1icGdnQUxQaDhZU3l4eGd6UHFFSmVZdjVDZlg2ajBWUGhvNzVIdE45VjltdjhoWHlmalVteHJ1MzdvV3JZckhrV01JNF9RTS1yRHRzTWl2RlJ3R2xKNmh3MG15bHBoaUp4UUNIbEc4S0x5UGdTZkNNMlJKZUZpNmRuSW9OVFdGWWlTdE96MHF5OTZwUnJiUlZSMk10MmZpVVRYSmhabHhZXzZ3U21scmdSZE9fSXM",
-      "category": "utbk-snbt",
-      "title": "Sediakan 311 Kursi Jalur SNBT 2026, FEB Undana Perketat Seleksi Calon Ekonom Masa Depan",
-      "source": "Universitas Nusa Cendana",
-      "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQNW1icGdnQUxQaDhZU3l4eGd6UHFFSmVZdjVDZlg2ajBWUGhvNzVIdE45VjltdjhoWHlmalVteHJ1MzdvV3JZckhrV01JNF9RTS1yRHRzTWl2RlJ3R2xKNmh3MG15bHBoaUp4UUNIbEc4S0x5UGdTZkNNMlJKZUZpNmRuSW9OVFdGWWlTdE96MHF5OTZwUnJiUlZSMk10MmZpVVRYSmhabHhZXzZ3U21scmdSZE9fSXM?oc=5",
-      "image": "",
-      "publishedAt": "2026-12-02T13:01:00.000Z"
     }
   ]
 }
