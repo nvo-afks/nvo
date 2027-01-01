@@ -59,7 +59,7 @@ const ptnMotion = {
   scrollDirty: false
 };
 
-// Cache dimensi viewport & elemen sticky (diperbarui saat render & resize)
+// Cache dimensi viewport & elemen latar fixed (diperbarui saat render & resize)
 const vp = {
   w: 0,
   h: 0,
@@ -86,7 +86,6 @@ const dom = {
   portal: null,
   bgImg1: null,
   bgImg2: null,
-  scrim: null,
   anchorTri: null,
   scrollItems: []
 };
@@ -105,13 +104,14 @@ const newsDom = {
 const paintCache = {
   hasBg2: false,
   ptnIdleTop: false,
+  stickyVisible: null,
   anchorOpacity: '',
   portalOpacity: '',
   portalClip: '',
+  bg1Opacity: '',
   bg1Transform: '',
   bg2Opacity: '',
   bg2Transform: '',
-  scrimOpacity: '',
   cueHidden: null,
   cueDark: null,
   cueLabel: ''
@@ -409,14 +409,6 @@ function buildHomeMarkup() {
           <span class="hm-word">2027</span>
         </div>
       </div>
-
-      <button id="homeScrollDownBtn" type="button" class="hm-scroll-cue" aria-label="Gulir ke bawah">
-        <span id="homeScrollLabel" class="hm-scroll-label">SCROLL</span>
-        <svg class="hm-scroll-svg" viewBox="0 0 20 24" aria-hidden="true">
-          <polyline class="hm-chev-1" points="4,4 10,10 16,4" />
-          <polyline class="hm-chev-2" points="4,13 10,19 16,13" />
-        </svg>
-      </button>
     </div>
 
     <!-- SEKSI NEWS (IN / OUT SAAT SCROLL, KHUSUS BERITA BERGAMBAR MAKS 5) -->
@@ -452,7 +444,7 @@ function buildHomeMarkup() {
 
     <!-- SEKSI TOP 10 PTN: PORTAL MEMBESAR + TRANSISI BG 2 + LANDMARK KAMPUS -->
     <div id="homePtnTrack" class="hm-ptn-track">
-      <!-- Latar Sticky -->
+      <!-- Latar Fixed (meregang real-time mengikuti viewport Chrome mobile) -->
       <div id="homePtnSticky" class="hm-ptn-sticky">
         ${buildHeroBgMosaic(HERO_TRI_SIZE, 'hm-mesh')}
 
@@ -463,11 +455,10 @@ function buildHomeMarkup() {
         <div id="hmPtnPortal" class="hm-ptn-portal">
           <img id="hmPtnBgImg1" class="hm-ptn-bg-img hm-ptn-bg-img-1" src="${escapeHtml(ptnBg1)}" alt="" loading="lazy" decoding="async" />
           ${ptnBg2Html}
-          <div id="hmPtnScrim" class="hm-ptn-scrim"></div>
         </div>
       </div>
 
-      <!-- Konten Mengalir Terus ke Bawah di Atas Latar Sticky -->
+      <!-- Konten Mengalir Terus ke Bawah di Atas Latar Fixed -->
       <div id="homePtnFlow" class="hm-ptn-flow">
         <div class="hm-ptn-intro-spacer" aria-hidden="true"></div>
 
@@ -506,6 +497,14 @@ function buildHomeMarkup() {
         </div>
       </div>
     </div>
+
+    <button id="homeScrollDownBtn" type="button" class="hm-scroll-cue" aria-label="Gulir ke bawah">
+      <span id="homeScrollLabel" class="hm-scroll-label">SCROLL</span>
+      <svg class="hm-scroll-svg" viewBox="0 0 20 24" aria-hidden="true">
+        <polyline class="hm-chev-1" points="4,4 10,10 16,4" />
+        <polyline class="hm-chev-2" points="4,13 10,19 16,13" />
+      </svg>
+    </button>
   `;
 }
 
@@ -524,7 +523,6 @@ function cacheHomeDom(container) {
   dom.portal = container.querySelector('#hmPtnPortal');
   dom.bgImg1 = container.querySelector('#hmPtnBgImg1');
   dom.bgImg2 = container.querySelector('#hmPtnBgImg2');
-  dom.scrim = container.querySelector('#hmPtnScrim');
   dom.anchorTri = container.querySelector('#hmPtnAnchorTri');
 
   const itemEls = container.querySelectorAll('[data-hm-scroll-item]');
@@ -548,13 +546,14 @@ function cacheHomeDom(container) {
 
   paintCache.hasBg2 = Boolean(dom.bgImg2 && dom.bgImg2.dataset.unavailable !== '1');
   paintCache.ptnIdleTop = false;
+  paintCache.stickyVisible = null;
   paintCache.anchorOpacity = '';
   paintCache.portalOpacity = '';
   paintCache.portalClip = '';
+  paintCache.bg1Opacity = '';
   paintCache.bg1Transform = '';
   paintCache.bg2Opacity = '';
   paintCache.bg2Transform = '';
-  paintCache.scrimOpacity = '';
   paintCache.cueHidden = null;
   paintCache.cueDark = null;
   paintCache.cueLabel = '';
@@ -564,7 +563,7 @@ function measureViewport() {
   vp.w = window.innerWidth;
   vp.h = window.innerHeight;
   vp.stickyTop = vp.w >= 1024 ? 0 : 56;
-  vp.stickyH = (dom.ptnSticky && dom.ptnSticky.clientHeight) || Math.max(1, vp.h - vp.stickyTop);
+  vp.stickyH = (dom.ptnSticky && dom.ptnSticky.clientHeight) || Math.max(1, vp.h);
   vp.stickyW = (dom.ptnSticky && dom.ptnSticky.clientWidth) || vp.w;
   vp.viewH = Math.max(1, vp.h - vp.stickyTop);
   vp.portalEndDist = Math.max(1, vp.stickyH * 1.72);
@@ -608,16 +607,22 @@ function updateHomeScene(now, immediate = false) {
       dom.scrollCue.classList.add('is-hidden');
       paintCache.cueHidden = true;
     }
+    if (dom.ptnSticky && paintCache.stickyVisible !== false) {
+      dom.ptnSticky.style.visibility = 'hidden';
+      paintCache.stickyVisible = false;
+    }
     return true;
   }
 
   if (!vp.stickyH) measureViewport();
 
-    const liveH = window.innerHeight || vp.h;
-    if (liveH !== vp.h) {
-      vp.h = liveH;
-      vp.viewH = Math.max(1, liveH - vp.stickyTop);
-    }
+  const liveStickyH = (dom.ptnSticky && dom.ptnSticky.clientHeight) || window.innerHeight || vp.stickyH;
+  const liveH = window.innerHeight || vp.h;
+  if (liveStickyH !== vp.stickyH || liveH !== vp.h) {
+    vp.h = liveH;
+    vp.stickyH = liveStickyH;
+    vp.viewH = Math.max(1, liveH - vp.stickyTop);
+  }
 
   const { h: vh, stickyTop, stickyW, stickyH, viewH, portalEndDist } = vp;
 
@@ -713,6 +718,15 @@ function updateHomeScene(now, immediate = false) {
     }
   }
 
+  // Tampilkan latar fixed PTN hanya ketika seksi PTN masuk viewport
+  if (dom.ptnSticky) {
+    const shouldShowSticky = !isPtnAtRestTop;
+    if (paintCache.stickyVisible !== shouldShowSticky) {
+      dom.ptnSticky.style.visibility = shouldShowSticky ? 'visible' : 'hidden';
+      paintCache.stickyVisible = shouldShowSticky;
+    }
+  }
+
   // B. Portal & Aliran Vertikal TOP 10 PTN
   if (!skipPtnPaint && dom.portal) {
     const entryEndP = clamp(stickyH / portalEndDist, 0.35, 0.75);
@@ -767,22 +781,35 @@ function updateHomeScene(now, immediate = false) {
       paintCache.portalClip = clipStr;
     }
 
-    // 3. Transisi rapi Gambar 1 -> Gambar 2 (crossfade + zoom settle)
+    // 3. Transisi rapi Gambar 1 -> Gambar 2 + peredupan langsung di atas dasar #111215 (tanpa layer scrim)
     const hasBg2 = paintCache.hasBg2;
     const easedSwap = smoothstep(bgSwapP);
+    const scrimBase = smoothstep((portalP - 0.62) / 0.36);
+    const darkMix = clamp(0.08 + 0.72 * scrimBase + 0.12 * easedSwap, 0.08, 0.92) * 0.86;
+    const imgLight = 1 - darkMix;
+
+    const bg2Alpha = hasBg2 ? imgLight * easedSwap : 0;
+    const bg1Alpha = hasBg2
+      ? (imgLight * (1 - easedSwap)) / Math.max(0.001, 1 - bg2Alpha)
+      : imgLight;
 
     if (dom.bgImg1) {
       const portalScale = 1.14 - (0.14 * easedPortal);
       const handoffScale = hasBg2 ? (1 + 0.045 * easedSwap) : 1;
       const bg1Tf = `scale(${(portalScale * handoffScale).toFixed(4)})`;
+      const bg1Op = bg1Alpha.toFixed(3);
       if (paintCache.bg1Transform !== bg1Tf) {
         dom.bgImg1.style.transform = bg1Tf;
         paintCache.bg1Transform = bg1Tf;
       }
+      if (paintCache.bg1Opacity !== bg1Op) {
+        dom.bgImg1.style.opacity = bg1Op;
+        paintCache.bg1Opacity = bg1Op;
+      }
     }
 
     if (hasBg2 && dom.bgImg2) {
-      const bg2Op = easedSwap.toFixed(3);
+      const bg2Op = bg2Alpha.toFixed(3);
       const bg2Tf = `scale(${(1.07 - 0.07 * easedSwap).toFixed(4)})`;
       if (paintCache.bg2Opacity !== bg2Op) {
         dom.bgImg2.style.opacity = bg2Op;
@@ -791,16 +818,6 @@ function updateHomeScene(now, immediate = false) {
       if (paintCache.bg2Transform !== bg2Tf) {
         dom.bgImg2.style.transform = bg2Tf;
         paintCache.bg2Transform = bg2Tf;
-      }
-    }
-
-    // Scrim gelap masuk halus menjelang konten TOP 10 PTN agar teks kontras
-    if (dom.scrim) {
-      const scrimBase = smoothstep((portalP - 0.62) / 0.36);
-      const scrimOp = clamp(0.08 + 0.72 * scrimBase + 0.12 * easedSwap, 0.08, 0.92).toFixed(3);
-      if (paintCache.scrimOpacity !== scrimOp) {
-        dom.scrim.style.opacity = scrimOp;
-        paintCache.scrimOpacity = scrimOp;
       }
     }
 
@@ -1150,18 +1167,18 @@ function bindHomeEvents(container) {
   }, { passive: true });
 
   const onViewportResize = () => {
-      if (container.classList.contains('hidden') || ptnMotion.resizeRafId) return;
-      ptnMotion.resizeRafId = requestAnimationFrame(() => {
-        ptnMotion.resizeRafId = 0;
-        updateTrackControls();
-        syncHomeImmediate();
-      });
-    };
+    if (container.classList.contains('hidden') || ptnMotion.resizeRafId) return;
+    ptnMotion.resizeRafId = requestAnimationFrame(() => {
+      ptnMotion.resizeRafId = 0;
+      updateTrackControls();
+      syncHomeImmediate();
+    });
+  };
 
-    window.addEventListener('resize', onViewportResize, { passive: true });
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', onViewportResize, { passive: true });
-    }
+  window.addEventListener('resize', onViewportResize, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', onViewportResize, { passive: true });
+  }
 }
 
 export function setHomeHeroImage(url) {

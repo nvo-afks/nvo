@@ -2,7 +2,6 @@
    HALAMAN HOME NVO (HERO, NEWS CAROUSEL & TIMELINE SCROLL TOP 10 PTN)
    ============================================================================ */
 
-/* Pastikan position: sticky berjalan mulus meski theme.css memakai overflow-x: hidden */
 @supports (overflow-x: clip) {
   body {
     overflow-x: clip !important;
@@ -12,17 +11,10 @@
 .hm-root {
   --hm-shift-x: -2.5rem; /* Geser posisi 4 segitiga Hero ke kiri di desktop */
   --hm-vh: calc(100svh - 56px);
-  --hm-sticky-vh: 100vh;
   position: relative;
   width: 100%;
   background-color: var(--bg-page);
   overflow-x: clip;
-}
-
-@supports (height: 100lvh) {
-  .hm-root {
-    --hm-sticky-vh: 100lvh;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -31,11 +23,9 @@
   }
 }
 
-@supports (height: 100lvh) {
-  @media (min-width: 1024px) {
-    .hm-root {
-      --hm-sticky-vh: max(100lvh, 100dvh);
-    }
+@media (min-width: 1280px) {
+  .hm-root {
+    --hm-shift-x: -3.75rem;
   }
 }
 
@@ -44,6 +34,7 @@
    ============================================================================ */
 .hm-hero {
   position: relative;
+  z-index: 5;
   min-height: var(--hm-vh);
   width: 100%;
   display: flex;
@@ -337,6 +328,7 @@
    ============================================================================ */
 .hm-news-section {
   position: relative;
+  z-index: 5;
   padding: 4rem 1rem 3.75rem;
   background-color: var(--bg-page);
   overflow: hidden;
@@ -641,8 +633,9 @@
    ============================================================================ */
 .hm-ptn-track {
   position: relative;
+  z-index: 1;
   width: 100%;
-  background-color: var(--bg-page);
+  background-color: transparent;
 }
 
 /* Pudar lembut di atas agar menyatu mulus dengan seksi NEWS */
@@ -654,26 +647,27 @@
   right: 0;
   height: 96px;
   background: linear-gradient(to bottom, var(--bg-page) 0%, rgba(255, 255, 255, 0) 100%);
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
 }
 
-/* Lapisan latar belakang sticky: portal segitiga membesar lalu terkunci sebagai background penuh */
-/* Lapisan latar belakang sticky: selalu penuh hingga dasar layar saat Chrome fullscreen */
-/* Lapisan latar belakang sticky: penuh 100lvh dari top: 0 (rapi di belakang header mobile z-30) */
+/* Lapisan latar belakang fixed: top:0 bottom:0 meregang real-time saat address bar Chrome sembunyi */
 .hm-ptn-sticky {
-  position: sticky;
+  position: fixed;
   top: 0;
-  height: var(--hm-sticky-vh);
-  width: 100%;
+  right: 0;
+  bottom: 0;
+  left: 0;
   overflow: hidden;
   background-color: var(--bg-page);
+  pointer-events: none;
+  visibility: hidden;
   z-index: 1;
 }
 
 @media (min-width: 1024px) {
   .hm-ptn-sticky {
-    top: 0;
+    left: 260px;
   }
 }
 
@@ -691,17 +685,17 @@
   will-change: opacity, transform;
 }
 
-/* Portal segitiga (tanpa will-change: clip-path agar FBO tidak terkunci di tinggi svh Chrome Android) */
+/* Portal segitiga dengan dasar gelap #111215 (pengganti scrim tanpa layer terpisah) */
 .hm-ptn-portal {
   position: absolute;
   inset: 0;
   z-index: 2;
   overflow: hidden;
-  background-color: var(--sb-top-bg);
+  background-color: #111215;
   opacity: 0;
 }
 
-/* Dua lapis latar belakang untuk transisi crossfade halus (Gambar 1 -> Gambar 2) */
+/* Dua lapis latar belakang untuk transisi crossfade & peredupan langsung via opacity */
 .hm-ptn-bg-img {
   position: absolute;
   inset: 0;
@@ -733,39 +727,17 @@
   }
 }
 
-/* Scrim warna solid (SolidColorLayer): bebas bug cull-rect gradient saat address bar Chrome Android sembunyi */
-.hm-ptn-scrim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  background-color: rgba(17, 18, 21, 0.86);
-  opacity: 0.08;
-  pointer-events: none;
-}
-
-/* Lapisan konten yang terus bergulir ke bawah di atas latar sticky */
+/* Lapisan konten yang terus bergulir ke bawah di atas latar fixed */
 .hm-ptn-flow {
   position: relative;
   z-index: 4;
   width: 100%;
-  margin-top: calc(-1 * var(--hm-vh));
-  padding-bottom: clamp(4.5rem, 12vh, 7rem);
-}
-
-/* Lapisan konten yang terus bergulir ke bawah di atas latar sticky */
-.hm-ptn-flow {
-  position: relative;
-  z-index: 4;
-  width: 100%;
-  margin-top: calc(-1 * var(--hm-sticky-vh));
   padding-bottom: clamp(4.5rem, 12vh, 7rem);
 }
 
 /* Ruang gulir untuk fase pembesaran portal sebelum konten mulai naik dari bawah */
 .hm-ptn-intro-spacer {
-  height: calc(1.72 * var(--hm-sticky-vh));
+  height: calc(1.72 * var(--hm-vh));
   pointer-events: none;
 }
 

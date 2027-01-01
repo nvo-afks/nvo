@@ -1,4 +1,4 @@
-const CACHE_NAME = 'utbk-pk-v18';
+const CACHE_NAME = 'utbk-pk-v19';
 const CORE_ASSETS = [
   './',
   './index.html',
