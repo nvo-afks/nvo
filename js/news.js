@@ -334,7 +334,6 @@ function buildNewsCardsHtml(list) {
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-def/60 text-[10px] font-mono">
               <div class="flex items-center gap-3">
                 <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="txt-accent font-semibold hover:underline">Buka Artikel ↗</a>
-                ${isDirectUrl ? `<a href="${escapeHtml(waybackHref)}" target="_blank" rel="noopener noreferrer" class="txt-muted hover:text-[#14171c]">Arsip Wayback</a>` : ''}
               </div>
               <div class="flex items-center gap-2">
                 ${saved ? `

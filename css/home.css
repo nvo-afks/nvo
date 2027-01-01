@@ -1,0 +1,1183 @@
+/* ============================================================================
+   HALAMAN HOME NVO (HERO, NEWS CAROUSEL & TIMELINE SCROLL TOP 10 PTN)
+   ============================================================================ */
+
+/* Pastikan position: sticky berjalan mulus meski theme.css memakai overflow-x: hidden */
+@supports (overflow-x: clip) {
+  body {
+    overflow-x: clip !important;
+  }
+}
+
+.hm-root {
+  --hm-shift-x: -2.5rem; /* Geser posisi 4 segitiga Hero ke kiri di desktop */
+  --hm-vh: calc(100svh - 56px);
+  position: relative;
+  width: 100%;
+  background-color: var(--bg-page);
+  overflow-x: clip;
+}
+
+@media (min-width: 1024px) {
+  .hm-root {
+    --hm-vh: 100svh;
+  }
+}
+
+@media (min-width: 1280px) {
+  .hm-root {
+    --hm-shift-x: -3.75rem;
+  }
+}
+
+/* ============================================================================
+   1. HERO FULLSCREEN (LATAR MOZAIK SEGITIGA KECIL + 4 SEGITIGA 1-FOTO)
+   ============================================================================ */
+.hm-hero {
+  position: relative;
+  min-height: var(--hm-vh);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 2rem 1rem 4.75rem;
+  background-color: var(--bg-page);
+}
+
+@media (min-width: 1024px) {
+  .hm-hero {
+    padding: 2.5rem 2rem 5rem;
+  }
+}
+
+.hm-mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hm-tri {
+  stroke-width: 0.6;
+}
+
+.hm-tri-1 { fill: #f6f8fa; stroke: #f6f8fa; }
+.hm-tri-2 { fill: #eef1f5; stroke: #eef1f5; }
+.hm-tri-3 { fill: #e8ecf1; stroke: #e8ecf1; }
+
+.hm-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  width: min(94%, var(--pt-stage-max, 1160px));
+  padding: 0 1rem;
+}
+
+@media (min-width: 768px) {
+  .hm-stage {
+    flex-direction: row;
+    gap: 0;
+    transform: translateX(var(--hm-shift-x));
+  }
+}
+
+.hm-cluster {
+  width: min(88vw, var(--pt-cluster-width, 640px));
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.hm-cluster-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Siklus animasi 4 segitiga tiap 5 detik (kiri ke kanan, identik loading screen) */
+.hm-shard {
+  opacity: 0;
+  animation-duration: 5s;
+  animation-timing-function: var(--ease-sharp, cubic-bezier(0.22, 1, 0.36, 1));
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.hm-shard-1 { animation-name: hmShardCycle1; }
+.hm-shard-2 { animation-name: hmShardCycle2; }
+.hm-shard-3 { animation-name: hmShardCycle3; }
+.hm-shard-4 { animation-name: hmShardCycle4; }
+
+@keyframes hmShardCycle1 {
+  0%           { opacity: 0; transform: translateX(-28px) scale(0.82); }
+  14%          { opacity: 1; transform: translateX(0) scale(1); }
+  82%          { opacity: 1; transform: translateX(0) scale(1); }
+  91%          { opacity: 0; transform: translateX(28px) scale(0.90); }
+  91.01%, 100% { opacity: 0; transform: translateX(-28px) scale(0.82); }
+}
+
+@keyframes hmShardCycle2 {
+  0%, 5%       { opacity: 0; transform: translateX(-28px) scale(0.82); }
+  19%          { opacity: 1; transform: translateX(0) scale(1); }
+  84%          { opacity: 1; transform: translateX(0) scale(1); }
+  93%          { opacity: 0; transform: translateX(28px) scale(0.90); }
+  93.01%, 100% { opacity: 0; transform: translateX(-28px) scale(0.82); }
+}
+
+@keyframes hmShardCycle3 {
+  0%, 10%      { opacity: 0; transform: translateX(-28px) scale(0.82); }
+  24%          { opacity: 1; transform: translateX(0) scale(1); }
+  86%          { opacity: 1; transform: translateX(0) scale(1); }
+  95%          { opacity: 0; transform: translateX(28px) scale(0.90); }
+  95.01%, 100% { opacity: 0; transform: translateX(-28px) scale(0.82); }
+}
+
+@keyframes hmShardCycle4 {
+  0%, 15%      { opacity: 0; transform: translateX(-28px) scale(0.82); }
+  29%          { opacity: 1; transform: translateX(0) scale(1); }
+  88%          { opacity: 1; transform: translateX(0) scale(1); }
+  97%          { opacity: 0; transform: translateX(28px) scale(0.90); }
+  97.01%, 100% { opacity: 0; transform: translateX(-28px) scale(0.82); }
+}
+
+.hm-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  flex-shrink: 0;
+  animation: hmFadeUp 0.5s var(--ease-sharp, cubic-bezier(0.22, 1, 0.36, 1)) 0.22s both;
+}
+
+@media (min-width: 768px) {
+  .hm-brand {
+    margin-left: var(--pt-brand-overlap, -2.6rem);
+    margin-top: var(--pt-brand-offsetY, 1.5rem);
+  }
+}
+
+.hm-emblem {
+  flex-shrink: 0;
+}
+
+.hm-emblem svg {
+  overflow: visible;
+}
+
+.hm-emblem svg polygon {
+  animation-duration: 5s;
+  animation-timing-function: cubic-bezier(0.42, 0, 0.25, 1);
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.hm-emblem svg polygon:nth-of-type(1) { animation-name: hmEmblemTriTop; }
+.hm-emblem svg polygon:nth-of-type(2) { animation-name: hmEmblemTriLeft; }
+.hm-emblem svg polygon:nth-of-type(3) { animation-name: hmEmblemTriRight; }
+
+@keyframes hmEmblemTriTop {
+  0%, 5%    { transform: translate(0px, -12px); }
+  29%, 84%  { transform: translate(0px, 0px); }
+  96%, 100% { transform: translate(0px, -12px); }
+}
+
+@keyframes hmEmblemTriLeft {
+  0%, 5%    { transform: translate(-10.4px, 6px); }
+  29%, 84%  { transform: translate(0px, 0px); }
+  96%, 100% { transform: translate(-10.4px, 6px); }
+}
+
+@keyframes hmEmblemTriRight {
+  0%, 5%    { transform: translate(10.4px, 6px); }
+  29%, 84%  { transform: translate(0px, 0px); }
+  96%, 100% { transform: translate(10.4px, 6px); }
+}
+
+/* Otomatis hentikan semua animasi Hero saat digulir keluar layar (0% CPU) */
+.hm-hero.is-offscreen .hm-shard,
+.hm-hero.is-offscreen .hm-emblem svg polygon {
+  animation-play-state: paused;
+}
+
+.hm-word {
+  display: inline-block;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(1.1rem, 2.6vw, var(--pt-brand-size, 1.9rem));
+  letter-spacing: 0.26em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* Penanda Scroll Fixed (Transparan + 2 Chevron Terpisah) */
+.hm-scroll-cue {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translate3d(-50%, 0, 0);
+  z-index: 30;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    opacity 0.28s var(--ease-sharp),
+    transform 0.28s var(--ease-sharp),
+    color 0.28s var(--ease-sharp);
+}
+
+/* Tetap tepat di tengah area <main> saat sidebar 260px tampil di desktop */
+@media (min-width: 1024px) {
+  .hm-scroll-cue {
+    left: calc(50% + 130px);
+  }
+}
+
+.hm-scroll-cue:hover {
+  color: var(--accent);
+}
+
+/* Mode kontras otomatis saat berada di atas latar gelap Top 10 PTN */
+.hm-scroll-cue.is-on-dark {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+.hm-scroll-cue.is-on-dark:hover {
+  color: var(--accent-light);
+}
+
+/* Sembunyikan halus saat mencapai akhir halaman + hentikan animasi (0% CPU) */
+.hm-scroll-cue.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-50%, 12px, 0);
+}
+
+.hm-scroll-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  padding-left: 0.26em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.hm-scroll-svg {
+  width: 20px;
+  height: 22px;
+  display: block;
+  color: var(--accent);
+  overflow: visible;
+}
+
+.hm-scroll-cue.is-on-dark .hm-scroll-svg {
+  color: var(--accent-light);
+}
+
+.hm-chev-1,
+.hm-chev-2 {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  animation: hmChevCascade 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.hm-chev-2 {
+  animation-delay: 0.25s;
+}
+
+.hm-scroll-cue.is-hidden .hm-chev-1,
+.hm-scroll-cue.is-hidden .hm-chev-2 {
+  animation-play-state: paused;
+}
+
+@keyframes hmChevCascade {
+  0%, 100% {
+    opacity: 0.3;
+    transform: translateY(-2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(2px);
+  }
+}
+
+@keyframes hmFadeUp {
+  0%   { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ============================================================================
+   2. SEKSI NEWS (IN / OUT REVEAL + CAROUSEL MAKS 5 BERITA BERGAMBAR)
+   ============================================================================ */
+.hm-news-section {
+  position: relative;
+  padding: 4rem 1rem 3.75rem;
+  background-color: var(--bg-page);
+  overflow: hidden;
+  contain: layout style;
+}
+
+@media (min-width: 640px) {
+  .hm-news-section {
+    padding: 5rem 2rem 4.5rem;
+  }
+}
+
+.hm-news-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.hm-news-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1160px;
+  margin: 0 auto;
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 1.7s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    transform 1.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.hm-news-section.is-visible .hm-news-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.hm-news-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 2.25rem;
+  padding: 1.25rem 0;
+}
+
+.hm-news-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 136px;
+  height: 116px;
+  pointer-events: none;
+  opacity: 0.8;
+}
+
+.hm-news-title {
+  position: relative;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.hm-news-sub {
+  position: relative;
+  margin-top: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.hm-carousel-wrap { position: relative; }
+
+.hm-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.25rem 0.125rem 0.75rem;
+  scrollbar-width: none;
+}
+
+.hm-track::-webkit-scrollbar { display: none; }
+
+.hm-card {
+  flex: 0 0 82vw;
+  max-width: 300px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  text-decoration: none;
+  color: inherit;
+  contain: layout style;
+  transition: border-color 0.22s var(--ease-sharp), transform 0.22s var(--ease-sharp);
+}
+
+@media (min-width: 640px) {
+  .hm-card { flex: 0 0 264px; max-width: 264px; }
+}
+
+@media (min-width: 1280px) {
+  .hm-card { flex: 1 0 212px; max-width: none; }
+}
+
+.hm-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.hm-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.hm-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s var(--ease-sharp);
+}
+
+.hm-card:hover .hm-thumb img { transform: scale(1.04); }
+
+.hm-cat-tag {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 0.22rem 0.5rem;
+  background-color: var(--sb-top-bg);
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.hm-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem;
+  gap: 0.65rem;
+}
+
+.hm-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.hm-source {
+  font-weight: 600;
+  color: var(--accent-dark);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hm-card-title {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s var(--ease-sharp);
+}
+
+.hm-card:hover .hm-card-title { color: var(--accent-dark); }
+
+.hm-card-foot {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-default);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hm-card:hover .hm-card-foot { color: var(--accent); }
+
+.hm-controls {
+  margin-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hm-dots { display: flex; align-items: center; gap: 0.4rem; }
+
+.hm-dot {
+  width: 18px;
+  height: 3px;
+  background-color: var(--border-strong);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-sharp), width 0.2s var(--ease-sharp);
+}
+
+.hm-dot.is-active { width: 30px; background-color: var(--accent); }
+
+.hm-nav-btns { display: flex; align-items: center; gap: 0.4rem; }
+
+.hm-nav-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
+}
+
+.hm-nav-btn:hover:not(:disabled) {
+  background-color: var(--sb-top-bg);
+  border-color: var(--sb-top-bg);
+  color: #ffffff;
+}
+
+.hm-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.hm-cta-wrap {
+  margin-top: 2.25rem;
+  display: flex;
+  justify-content: center;
+}
+
+.hm-cta-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.85rem 1.85rem;
+  border: 1px solid var(--text-primary);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.24s var(--ease-sharp), color 0.24s var(--ease-sharp), border-color 0.24s var(--ease-sharp);
+}
+
+.hm-cta-btn:hover {
+  background-color: var(--sb-top-bg);
+  border-color: var(--sb-top-bg);
+  color: #ffffff;
+}
+
+.hm-cta-arrow {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  transition: transform 0.24s var(--ease-sharp);
+}
+
+.hm-cta-btn:hover .hm-cta-arrow {
+  transform: translateX(5px);
+  color: var(--accent-light);
+}
+
+/* ============================================================================
+   3. SEKSI TOP 10 PTN: PORTAL MEMBESAR + TRANSISI BG 2 + LANDMARK KAMPUS
+   ============================================================================ */
+.hm-ptn-track {
+  position: relative;
+  width: 100%;
+  background-color: var(--bg-page);
+}
+
+/* Pudar lembut di atas agar menyatu mulus dengan seksi NEWS */
+.hm-ptn-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 96px;
+  background: linear-gradient(to bottom, var(--bg-page) 0%, rgba(255, 255, 255, 0) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Lapisan latar belakang sticky: portal segitiga membesar lalu terkunci sebagai background penuh */
+.hm-ptn-sticky {
+  position: sticky;
+  top: 56px;
+  height: var(--hm-vh);
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--bg-page);
+  contain: paint style;
+  z-index: 1;
+}
+
+@media (min-width: 1024px) {
+  .hm-ptn-sticky {
+    top: 0;
+  }
+}
+
+/* Segitiga abu-abu terbalik di titik awal portal */
+.hm-ptn-anchor-tri {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  width: clamp(92px, 12vw, 152px);
+  height: auto;
+  transform: translate(-50%, -50%) scale(0.75);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  will-change: opacity, transform;
+}
+
+/* Portal segitiga yang membesar sejak perbatasan NEWS hingga layar penuh */
+.hm-ptn-portal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background-color: var(--sb-top-bg);
+  opacity: 0;
+  will-change: clip-path, opacity;
+}
+
+/* Dua lapis latar belakang untuk transisi crossfade halus (Gambar 1 -> Gambar 2) */
+.hm-ptn-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  will-change: transform, opacity;
+}
+
+.hm-ptn-bg-img-1 {
+  z-index: 0;
+  opacity: 1;
+}
+
+.hm-ptn-bg-img-2 {
+  z-index: 1;
+  opacity: 0;
+}
+
+.hm-ptn-bg-picture {
+  display: contents;
+}
+
+@media (max-width: 767px), (orientation: portrait) {
+  .hm-ptn-bg-img-2 {
+    object-position: center 45%;
+  }
+}
+
+.hm-ptn-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(17, 18, 21, 0.34) 0%, rgba(17, 18, 21, 0.78) 100%),
+    linear-gradient(180deg, rgba(17, 18, 21, 0.38) 0%, rgba(17, 18, 21, 0.68) 55%, rgba(17, 18, 21, 0.88) 100%);
+  opacity: 0.08;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Lapisan konten yang terus bergulir ke bawah di atas latar sticky */
+.hm-ptn-flow {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  margin-top: calc(-1 * var(--hm-vh));
+  padding-bottom: clamp(4.5rem, 12vh, 7rem);
+}
+
+/* Ruang gulir untuk fase pembesaran portal sebelum konten mulai naik dari bawah */
+.hm-ptn-intro-spacer {
+  height: calc(1.72 * var(--hm-vh));
+  pointer-events: none;
+}
+
+/* Header Tengah TOP 10 PTN */
+.hm-ptn-header {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto clamp(2.5rem, 6vh, 4.25rem);
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hm-ptn-title-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.hm-ptn-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 122px;
+  height: 104px;
+  pointer-events: none;
+  opacity: 0.42;
+}
+
+.hm-ptn-kicker {
+  position: relative;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  font-weight: 700;
+  letter-spacing: 0.36em;
+  padding-left: 0.36em;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
+}
+
+.hm-ptn-lockup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.hm-ptn-word {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(1.3rem, 3vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+.hm-ptn-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(226, 232, 240, 0.82);
+  text-transform: uppercase;
+}
+
+/* Aliran Vertikal Top 10 PTN: Cluster Segitiga Landmark + Garis Poros Tengah */
+.hm-ptn-stream {
+  position: relative;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Garis poros vertikal halus di tengah menghubungkan #01 -> #10 */
+.hm-ptn-stream::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2rem;
+  bottom: 2rem;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 8%,
+    rgba(255, 255, 255, 0.14) 92%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hm-ptn-band {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr minmax(210px, 340px) 1fr;
+  align-items: center;
+  column-gap: clamp(0.75rem, 2.5vw, 2rem);
+  min-height: clamp(134px, 17.5vh, 178px);
+  contain: layout style;
+}
+
+.hm-ptn-col-left {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.hm-ptn-col-right {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.hm-ptn-col-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hm-ptn-band.is-stagger-out .hm-ptn-col-left  { padding-right: clamp(0.6rem, 3.5vw, 3.2rem); }
+.hm-ptn-band.is-stagger-out .hm-ptn-col-right { padding-left:  clamp(0.6rem, 3.5vw, 3.2rem); }
+
+/* ================= CLUSTER SEGITIGA LANDMARK KAMPUS ================= */
+.hm-ptn-tri-cluster {
+  position: relative;
+  display: inline-block;
+}
+
+.hm-ptn-tri-link {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: clamp(152px, 20vw, 260px);
+  aspect-ratio: 1 / 0.866;
+  text-decoration: none;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.48));
+}
+
+.hm-ptn-tri-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #181a1e;
+}
+
+.hm-ptn-tri-link.is-up .hm-ptn-tri-media {
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+
+.hm-ptn-tri-link.is-down .hm-ptn-tri-media {
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+}
+
+/* Garis tepi 1px sangat tipis agar foto gedung gelap tetap punya batas tegas */
+.hm-ptn-tri-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.hm-ptn-tri-edge polygon {
+  stroke: rgba(255, 255, 255, 0.22);
+  stroke-width: 1;
+  transition: stroke 0.28s var(--ease-sharp);
+}
+
+.hm-ptn-tri-link:hover .hm-ptn-tri-edge polygon {
+  stroke: rgba(56, 189, 248, 0.65);
+}
+
+/* 2 Segitiga pendamping terbalik (minimalis, tanpa glow neon) */
+.hm-ptn-accent {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 1 / 0.866;
+  transition: transform 0.45s var(--ease-sharp);
+}
+
+/* Segitiga pendamping 1: bidang gelap transparan terbalik di sudut atas */
+.hm-ptn-accent-a {
+  z-index: 1;
+  width: 44%;
+  top: -12%;
+  background: rgba(15, 23, 42, 0.52);
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+}
+
+.hm-ptn-band.is-left .hm-ptn-accent-a  { right: -10%; }
+.hm-ptn-band.is-right .hm-ptn-accent-a { left: -10%; }
+
+/* Segitiga pendamping 2: wireframe tipis terbalik di sudut bawah luar */
+.hm-ptn-accent-b {
+  z-index: 3;
+  width: 30%;
+  bottom: -14%;
+}
+
+.hm-ptn-band.is-left .hm-ptn-accent-b  { left: -9%; }
+.hm-ptn-band.is-right .hm-ptn-accent-b { right: -9%; }
+
+.hm-ptn-tri-cluster:hover .hm-ptn-accent-a {
+  transform: translateY(-4px);
+}
+
+.hm-ptn-tri-cluster:hover .hm-ptn-accent-b {
+  transform: translateY(4px);
+}
+
+/* Segitiga wireframe redup di sisi seberang agar ruang tidak kosong melompong */
+.hm-ptn-ghost {
+  width: clamp(72px, 8.5vw, 118px);
+  aspect-ratio: 1 / 0.866;
+  opacity: 0.24;
+  pointer-events: none;
+}
+
+.hm-ptn-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: translate(var(--img-x, 0%), var(--img-y, 0%)) scale(var(--img-scale, 1));
+  transition: transform 0.45s var(--ease-sharp), filter 0.35s var(--ease-sharp);
+}
+
+.hm-ptn-tri-link:hover .hm-ptn-photo {
+  transform: translate(var(--img-x, 0%), var(--img-y, 0%)) scale(calc(var(--img-scale, 1) * 1.06));
+  filter: brightness(1.07);
+}
+
+/* Fallback minimalis gelap bila foto landmark belum diunduh */
+.hm-ptn-photo-fallback {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(24, 26, 30, 0.92);
+  color: rgba(226, 232, 240, 0.85);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.hm-ptn-tri-link.is-up .hm-ptn-photo-fallback   { padding-top: 26%; }
+.hm-ptn-tri-link.is-down .hm-ptn-photo-fallback { padding-bottom: 26%; }
+
+.hm-ptn-tri-media.is-fallback .hm-ptn-photo {
+  display: none;
+}
+
+.hm-ptn-tri-media.is-fallback .hm-ptn-photo-fallback {
+  display: flex;
+}
+
+/* Info Nama PTN di Tengah */
+.hm-ptn-info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-decoration: none;
+  color: #ffffff;
+  padding: 0.65rem 0.9rem;
+  background: radial-gradient(circle, rgba(17, 18, 21, 0.55) 0%, rgba(17, 18, 21, 0) 78%);
+  transition: transform 0.22s var(--ease-sharp);
+}
+
+.hm-ptn-info:hover {
+  transform: translateY(-2px);
+}
+
+.hm-ptn-rank-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--accent-light);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.hm-ptn-rank {
+  color: rgba(203, 213, 225, 0.8);
+  font-weight: 500;
+}
+
+.hm-ptn-pointer {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent-light), rgba(255, 255, 255, 0.25));
+}
+
+.hm-ptn-band.is-right .hm-ptn-pointer {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.25), var(--accent-light));
+}
+
+.hm-ptn-name {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(14px, 1.8vw, 20px);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.75);
+  transition: color 0.2s var(--ease-sharp);
+}
+
+.hm-ptn-info:hover .hm-ptn-name {
+  color: var(--accent-light);
+}
+
+.hm-ptn-city {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(226, 232, 240, 0.78);
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* Responsif HP */
+@media (max-width: 639px) {
+  .hm-ptn-stream {
+    padding: 0 0.65rem;
+    gap: 0.35rem;
+  }
+  .hm-ptn-stream::before {
+    opacity: 0.55;
+  }
+  .hm-ptn-band {
+    grid-template-columns: 102px 1fr 102px;
+    column-gap: 0.45rem;
+    min-height: 112px;
+  }
+  .hm-ptn-band.is-stagger-out .hm-ptn-col-left  { padding-right: 0; }
+  .hm-ptn-band.is-stagger-out .hm-ptn-col-right { padding-left: 0; }
+  .hm-ptn-tri-link {
+    width: 100px;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  }
+  .hm-ptn-ghost {
+    display: none;
+  }
+  .hm-ptn-pointer {
+    width: 12px;
+  }
+  .hm-ptn-name {
+    font-size: 12.5px;
+  }
+  .hm-ptn-city {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* Penutup & Tombol Kembali ke Atas */
+.hm-ptn-end {
+  margin-top: clamp(2.5rem, 6vh, 4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.hm-ptn-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 1.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background-color: rgba(17, 18, 21, 0.78);
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.22s var(--ease-sharp), border-color 0.22s var(--ease-sharp);
+}
+
+.hm-ptn-top-btn:hover {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Hormati pengaturan aksesibilitas perangkat untuk hemat baterai/CPU */
+@media (prefers-reduced-motion: reduce) {
+  .hm-shard,
+  .hm-emblem svg polygon,
+  .hm-brand,
+  .hm-chev-1,
+  .hm-chev-2 {
+    animation: none !important;
+  }
+  .hm-shard {
+    opacity: 1;
+    transform: none;
+  }
+  .hm-news-inner {
+    opacity: 1;
+    transform: none;
+  }
+}

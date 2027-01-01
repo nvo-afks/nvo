@@ -19,12 +19,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="NVO" />
 
-  <!-- Fonts -->
+  <!-- Preconnect & Preload Aset Kritis (Hero + Modul Utama) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" as="image" href="./assets/loading/Load.jpg" fetchpriority="high" />
+  <link rel="modulepreload" href="./js/app.js" />
+  <link rel="modulepreload" href="./js/home.js" />
+
+  <!-- Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind & Chart.js -->
+  <!-- Tailwind & Chart.js (defer agar tidak memblokir render awal Hero) -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -39,18 +45,18 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Pusat Tema Warna & Animasi -->
   <link rel="stylesheet" href="./css/theme.css" />
+  <!-- Gaya Khusus Halaman Home -->
+  <link rel="stylesheet" href="./css/home.css" />
 </head>
 <body class="font-sans antialiased min-h-screen selection:bg-[#0099e6] selection:text-white">
 
   <!-- Aksen Poligon Halus -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
-
-<!-- Sesudah -->
-<svg class="absolute -top-16 right-0 w-[640px] h-[640px] text-slate-100/80" viewBox="0 0 600 600" fill="none">
+    <svg class="absolute -top-16 right-0 w-[640px] h-[640px] text-slate-100/80" viewBox="0 0 600 600" fill="none">
       <polygon points="320,40 560,440 80,440" fill="currentColor" opacity="0.55" />
       <polygon points="440,120 580,360 300,360" stroke="#e2e8f0" stroke-width="1" fill="none" />
       <polygon points="180,180 340,460 20,460" fill="#f8fafc" opacity="0.8" />
@@ -61,7 +67,7 @@
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
   <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 hidden lg:hidden"></div>
 
-<!-- Overlay Transisi: Latar Segitiga + 4 Segitiga 1-Foto di Kiri + Teks & Ikon di Kanan -->
+  <!-- Overlay Transisi: Latar Segitiga + 4 Segitiga 1-Foto di Kiri + Teks & Ikon di Kanan -->
   <div id="pageTransition" class="pt-overlay" aria-hidden="true">
     <div class="pt-backdrop"></div>
 
@@ -146,9 +152,8 @@
       </div>
     </div>
   </div>
-  </div>
 
-<!-- HEADER MOBILE -->
+  <!-- HEADER MOBILE -->
   <div class="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-def px-4 h-14 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <button id="mobileMenuBtn" type="button" aria-label="Buka menu" class="p-1.5 -ml-1.5 txt-primary hover:text-[#0099e6] cursor-pointer">
@@ -157,7 +162,7 @@
         </svg>
       </button>
       <span class="font-display font-bold text-sm tracking-[0.18em] txt-primary">NVO</span>
-      <span id="mobileSubtestBadge" class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-accent-soft txt-accent-dark border border-def">PK</span>
+      <span id="mobileSubtestBadge" class="font-mono text-[10px] font-bold px-1.5 py-0.5 bg-accent-soft txt-accent-dark border border-def">HOME</span>
     </div>
     <div class="flex items-center gap-2.5">
       <button id="navCalendarMobileBtn" type="button" title="Buka Kalender" class="cursor-pointer transition-opacity hover:opacity-85">
@@ -170,10 +175,10 @@
   <!-- ================= SIDEBAR DUA-ZONA (ATAS GELAP, TENGAH PUTIH, FOOTER OBSIDIAN) ================= -->
   <aside id="appSidebar" class="fixed top-0 left-0 bottom-0 w-[260px] z-50 flex flex-col border-r border-def bg-surface transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out">
 
-    <!-- ZONA 1 (ATAS - GELAP): BRAND & NAVIGATOR SUBTEST + TRYOUT -->
+    <!-- ZONA 1 (ATAS - GELAP): BRAND & NAVIGATOR HOME + SUBTEST + TRYOUT + BERITA -->
     <div class="sb-top flex flex-col max-h-[54vh] shrink-0">
       <div class="px-5 pt-6 pb-5 flex items-center justify-between">
-        <div class="flex items-center gap-3">
+        <button id="navBrandHomeBtn" type="button" title="Kembali ke Home" class="flex items-center gap-3 text-left cursor-pointer group">
           <svg class="w-8 h-7 shrink-0" viewBox="0 0 64 56" fill="none">
             <polygon points="32,2 44,24 20,24" fill="var(--sb-top-text)" />
             <polygon points="18,28 30,52 4,52" fill="var(--accent)" />
@@ -181,23 +186,29 @@
             <circle cx="32" cy="36" r="6" fill="var(--accent)" />
           </svg>
           <div>
-            <div class="font-display font-bold text-[15px] tracking-[0.22em] text-white leading-none">NVO</div>
+            <div class="font-display font-bold text-[15px] tracking-[0.22em] text-white group-hover:text-[#38bdf8] transition-colors leading-none">NVO</div>
             <div class="font-mono text-[10px] tracking-[0.14em] sb-top-muted mt-1">TRACKER 2027</div>
           </div>
-        </div>
+        </button>
         <button id="closeMobileMenuBtn" type="button" class="lg:hidden sb-top-muted hover:text-white text-xl leading-none cursor-pointer">×</button>
       </div>
 
       <!-- Navigator Scrollable -->
       <nav class="overflow-y-auto custom-scroll border-t sb-top-border">
-        <!-- PARENT: SUBTEST -->
-        <div>
+        <!-- MENU HOME -->
+        <button id="navHomeBtn" type="button" class="sb-nav-item is-active w-full px-5 py-3.5 flex items-center justify-between text-[11px] font-display font-bold tracking-[0.18em] cursor-pointer">
+          <span>HOME</span>
+          <span class="font-mono text-[10px] text-[#38bdf8]">▲</span>
+        </button>
+
+        <!-- PARENT: SUBTEST (DEFAULT TERTUTUP) -->
+        <div class="border-t sb-top-border">
           <button id="navSubtestToggle" type="button" class="w-full px-5 py-3 flex items-center justify-between text-[11px] font-display font-bold tracking-[0.18em] text-white hover:bg-[#24272c] transition-colors cursor-pointer">
             <span>SUBTEST</span>
-            <span id="navSubtestChevron" class="font-mono text-[10px] sb-top-muted transition-transform duration-200" style="transform: rotate(90deg);">▸</span>
+            <span id="navSubtestChevron" class="font-mono text-[10px] sb-top-muted transition-transform duration-200" style="transform: rotate(0deg);">▸</span>
           </button>
 
-          <div id="navSubtestBody" class="collapse-grid is-open">
+          <div id="navSubtestBody" class="collapse-grid">
             <div class="collapse-inner border-t sb-top-border">
               <!-- DROPDOWN 1: TPS -->
               <button id="navTpsToggle" type="button" class="w-full pl-7 pr-5 py-2 flex items-center justify-between text-[10px] font-mono font-semibold tracking-[0.16em] sb-top-muted hover:text-white cursor-pointer">
@@ -209,7 +220,7 @@
                   <button data-subtest="PU"  type="button" class="subtest-btn sb-nav-item w-full pl-10 pr-5 py-2 flex items-center justify-between text-xs font-mono cursor-pointer"><span>PU</span><span id="sbRatio-PU" class="text-[10px] sb-top-muted">0/0</span></button>
                   <button data-subtest="PPU" type="button" class="subtest-btn sb-nav-item w-full pl-10 pr-5 py-2 flex items-center justify-between text-xs font-mono cursor-pointer"><span>PPU</span><span id="sbRatio-PPU" class="text-[10px] sb-top-muted">0/0</span></button>
                   <button data-subtest="PBM" type="button" class="subtest-btn sb-nav-item w-full pl-10 pr-5 py-2 flex items-center justify-between text-xs font-mono cursor-pointer"><span>PBM</span><span id="sbRatio-PBM" class="text-[10px] sb-top-muted">0/0</span></button>
-                  <button data-subtest="PK"  type="button" class="subtest-btn sb-nav-item is-active w-full pl-10 pr-5 py-2 flex items-center justify-between text-xs font-mono cursor-pointer"><span>PK</span><span id="sbRatio-PK" class="text-[10px] text-[#38bdf8]">0/0</span></button>
+                  <button data-subtest="PK"  type="button" class="subtest-btn sb-nav-item w-full pl-10 pr-5 py-2 flex items-center justify-between text-xs font-mono cursor-pointer"><span>PK</span><span id="sbRatio-PK" class="text-[10px] text-[#38bdf8]">0/0</span></button>
                 </div>
               </div>
 
@@ -234,6 +245,8 @@
           <span>TRYOUT TRACKER</span>
           <span id="sbTryoutCount" class="font-mono text-[10px] text-[#38bdf8]">00</span>
         </button>
+
+        <!-- MENU BERITA UTBK -->
         <button id="navNewsBtn" type="button" class="sb-nav-item w-full px-5 py-3.5 border-t sb-top-border flex items-center justify-between text-[11px] font-display font-bold tracking-[0.18em] cursor-pointer">
           <span>BERITA UTBK</span>
           <span class="font-mono text-[10px] text-[#38bdf8]">RSS</span>
@@ -241,7 +254,7 @@
       </nav>
     </div>
 
-  <!-- ZONA 2 (TENGAH - PUTIH KONTRAS TINGGI): TELEMETRI, SYNC & UTILITAS -->
+    <!-- ZONA 2 (TENGAH - PUTIH KONTRAS TINGGI): TELEMETRI, SYNC & UTILITAS -->
     <div class="sb-mid flex-1 flex flex-col justify-between overflow-y-auto custom-scroll">
       <div>
         <div class="px-5 py-3 border-b sb-mid-border flex items-center justify-between">
@@ -323,8 +336,8 @@
   </aside>
 
   <!-- ================= KONTEN UTAMA ================= -->
- <main class="relative z-10 lg:pl-[260px] min-h-screen">
-    <div class="max-w-[1220px] mx-auto px-4 sm:px-8 lg:px-10 pt-3 pb-8 sm:pt-4 space-y-6">
+  <main class="relative z-10 lg:pl-[260px] min-h-screen">
+    <div id="mainContentContainer" class="max-w-[1220px] mx-auto px-4 sm:px-8 lg:px-10 pt-3 pb-8 sm:pt-4 space-y-6">
 
       <!-- HEADER HALAMAN -->
       <header id="mainPageHeader" class="border-b border-def pb-5 flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -418,7 +431,7 @@
           </button>
         </div>
 
-       <!-- TAB 1: ANALITIK -->
+        <!-- TAB 1: ANALITIK -->
         <section id="tab-analytics" class="tab-panel animate-panel space-y-7">
           <div class="sharp-card">
             <div class="px-5 sm:px-6 py-4 border-b border-def flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -426,7 +439,7 @@
                 <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">01 // PROYEKSI TRAJEKTORI</div>
                 <h2 class="font-display text-base sm:text-lg font-bold txt-primary mt-0.5">Kurva Peningkatan & Simulasi Laju</h2>
               </div>
-            <div class="flex flex-wrap items-center gap-2 self-start">
+              <div class="flex flex-wrap items-center gap-2 self-start">
                 <!-- Rentang Sumbu X: Penuh vs Per Bulan -->
                 <div class="flex items-center gap-1 border border-def p-0.5 bg-subtle">
                   <button data-range="all" type="button" class="range-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer">PENUH</button>
@@ -475,15 +488,6 @@
                     </p>
 
                     <!-- Mini Bar 7 Hari Kalender Terakhir -->
-                    <div class="p-2.5 bg-surface border border-def mb-3">
-                      <div class="flex items-center justify-between text-[9px] font-mono txt-muted uppercase mb-1.5">
-                        <span>LOG 7 HARI TERAKHIR</span>
-                        <span>HARI INI →</span>
-                      </div>
-                      <div id="velocityBreakdownRow" class="flex items-end gap-1.5"></div>
-                    </div>
-
-                  <!-- Mini Bar 7 Hari Kalender Terakhir -->
                     <div class="p-2.5 bg-surface border border-def">
                       <div class="flex items-center justify-between text-[9px] font-mono txt-muted uppercase mb-1.5">
                         <span>LOG 7 HARI TERAKHIR</span>
@@ -501,6 +505,7 @@
                         <button type="button" data-rate="1.50" class="preset-btn py-1.5 border border-def bg-surface hover:border-[#181a1e] text-[11px] font-mono txt-secondary cursor-pointer">1,50</button>
                       </div>
                     </div>
+                  </div>
 
                   <!-- Kotak Laju Wajib Dinamis -->
                   <div class="p-3 bg-surface border border-def space-y-1.5">
@@ -741,8 +746,7 @@
             Belum ada catatan Tryout. Klik "+ Input Nilai TO" untuk mulai mencatat skor Anda.
           </div>
         </div>
-
- </section>
+      </section>
 
       <!-- ================================================================== -->
       <!-- VIEW 3: KALENDER, CATATAN HARIAN & PENANDA EVENT                   -->
@@ -834,8 +838,8 @@
     <div class="animate-modal bg-surface border border-def border-t-2 border-t-[#0099e6] shadow-2xl w-full max-w-md p-6 space-y-5">
       <div class="flex items-start justify-between border-b border-def pb-3">
         <div>
-          <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">FIREBASE AUTH</div>
-          <h3 class="font-display text-base font-bold txt-primary mt-0.5">Sinkronisasi Cloud (HP ↔ PC)</h3>
+          <div class="text-[10px] font-mono tracking-[0.2em] txt-accent uppercase">FIREBASE</div>
+          <h3 class="font-display text-base font-bold txt-primary mt-0.5">Sinkronisasi Cloud</h3>
         </div>
         <button id="closeAuthModalBtn" type="button" class="txt-muted hover:text-[#14171c] text-xl leading-none cursor-pointer">×</button>
       </div>
@@ -1171,3 +1175,13 @@
   </script>
 </body>
 </html>
+
+<!-- Entry Point ES Module -->
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>

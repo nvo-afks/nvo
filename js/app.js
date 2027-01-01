@@ -2,63 +2,204 @@ import { ALL_SUBTESTS, SUBTEST_MAP, TRANSITION_MEDIA, getTodayIso } from "./conf
 import {
   state, getCurrentUser, getActiveSubtestData, getGroupsForChapter,
   computeVelocityStats, setTopicChecked,
-  loadLocalState, resetAllToClean, triggerAutoSave, initFirebase,
+  loadLocalState, triggerAutoSave, initFirebase,
   loginWithEmail, logoutAccount, applyPayloadToState
 } from "./store.js";
 import { renderLineChart, renderChapterBarChart, renderMasteryCharts, renderTryoutCharts, getChartMonthBounds } from "./charts.js";
 import { updateCountdownAndKPIs, renderChapterDetailPanel, renderChecklist, renderMasteryBoard, renderTryoutView } from "./views.js";
 import { initCalendarModule, renderCalendarView } from "./calendar.js";
 import { initNewsModule, renderNewsView } from "./news.js";
+import { initHomeModule, renderHomeView, setHomeHeroImage } from "./home.js";
+
+const ROUTE_STORAGE_KEY = 'nvo_active_route_v1';
+const VALID_VIEWS = new Set(['home', 'subtest', 'tryout', 'calendar', 'news']);
+const VALID_TABS = new Set(['analytics', 'checklist', 'mastery']);
+
+// Kunci 1 gambar tetap untuk Hero & transisi halaman (bebas scan folder / GitHub API)
+const LOADING_IMAGE_FILE = 'Load.jpg';
+const LOADING_IMAGE_URL = `${TRANSITION_MEDIA.folder.replace(/\/$/, '')}/${encodeURIComponent(LOADING_IMAGE_FILE)}`;
 
 let pendingConfirmAction = null;
+let lastChapterSelectKey = '';
+let ptSwapTimer = null;
+let ptLeaveTimer = null;
+let ptEndTimer = null;
+
+// Cache referensi DOM statis agar tidak query berulang di renderAll / navigasi
+const el = {
+  mainHeader: document.getElementById('mainPageHeader'),
+  contentWrap: document.getElementById('mainContentContainer') || document.getElementById('mainPageHeader')?.parentElement,
+  homeView: null,
+  subtestView: document.getElementById('view-subtest'),
+  tryoutView: document.getElementById('view-tryout'),
+  calendarView: document.getElementById('view-calendar'),
+  newsView: null,
+  mobileBadge: document.getElementById('mobileSubtestBadge'),
+
+  navHomeBtn: document.getElementById('navHomeBtn'),
+  navTryoutBtn: document.getElementById('navTryoutBtn'),
+  navNewsBtn: document.getElementById('navNewsBtn'),
+  navCalendarSidebarBtn: document.getElementById('navCalendarSidebarBtn'),
+  subtestBtns: Array.from(document.querySelectorAll('.subtest-btn')),
+  subtabBtns: Array.from(document.querySelectorAll('.subtab-btn')),
+  tabPanels: Array.from(document.querySelectorAll('.tab-panel')),
+  modelBtns: Array.from(document.querySelectorAll('.model-btn')),
+
+  toastContainer: document.getElementById('toastContainer'),
+  saveStatusDot: document.getElementById('saveStatusDot'),
+  mobileSyncDot: document.getElementById('mobileSyncDot'),
+  saveStatusText: document.getElementById('saveStatusText'),
+  saveTimeText: document.getElementById('saveTimeText'),
+  authActionBtn: document.getElementById('authActionBtn'),
+
+  unitPercentBtn: document.getElementById('unitPercentBtn'),
+  unitCountBtn: document.getElementById('unitCountBtn'),
+  dedupOffBtn: document.getElementById('dedupOffBtn'),
+  dedupOnBtn: document.getElementById('dedupOnBtn'),
+  dedupToggle: document.getElementById('dedupToggle'),
+
+  baselineModeToggle: document.getElementById('baselineModeToggle'),
+  baselineModeBar: document.getElementById('baselineModeBar'),
+  checklistSearch: document.getElementById('checklistSearch'),
+  checklistChapterFilter: document.getElementById('checklistChapterFilter'),
+  checklistStatusFilter: document.getElementById('checklistStatusFilter'),
+  boardSearch: document.getElementById('boardSearch'),
+  boardChapterFilter: document.getElementById('boardChapterFilter'),
+  groupChapterSelect: document.getElementById('groupChapterSelect'),
+  topicChapterSelect: document.getElementById('topicChapterSelect'),
+
+  ptOverlay: document.getElementById('pageTransition'),
+  ptTextLeft: document.getElementById('ptTextLeft'),
+  ptTextRight: document.getElementById('ptTextRight'),
+  ptSharedImg: document.getElementById('ptSharedImg'),
+
+  sidebar: document.getElementById('appSidebar'),
+  backdrop: document.getElementById('sidebarBackdrop'),
+  confirmModal: document.getElementById('confirmModal'),
+  chapterModal: document.getElementById('chapterModal'),
+  groupModal: document.getElementById('groupModal'),
+  topicModal: document.getElementById('topicModal'),
+  tryoutModal: document.getElementById('tryoutModal')
+};
+
+function debounce(fn, wait = 110) {
+  let timer = 0;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+function saveCurrentRoute() {
+  try {
+    sessionStorage.setItem(ROUTE_STORAGE_KEY, JSON.stringify({
+      activeView: state.activeView,
+      activeSubtest: state.activeSubtest,
+      activeTab: state.activeTab
+    }));
+  } catch {}
+}
+
+function restoreLastRoute() {
+  try {
+    const raw = sessionStorage.getItem(ROUTE_STORAGE_KEY);
+    if (!raw) {
+      state.activeView = 'home';
+      saveCurrentRoute();
+      return;
+    }
+    const saved = JSON.parse(raw);
+    state.activeView = saved && VALID_VIEWS.has(saved.activeView) ? saved.activeView : 'home';
+
+    if (saved?.activeSubtest && SUBTEST_MAP[saved.activeSubtest]) {
+      state.activeSubtest = saved.activeSubtest;
+      const data = getActiveSubtestData(state.activeSubtest);
+      if (data) {
+        state.selectedChapterName = data.chapters[0]?.name || '';
+        state.expandedChapters = new Set(data.chapters.map(c => c.name));
+      }
+    }
+    if (saved?.activeTab && VALID_TABS.has(saved.activeTab)) {
+      state.activeTab = saved.activeTab;
+    }
+  } catch {
+    state.activeView = 'home';
+  }
+}
+
+function syncSubTabUi(animate = true) {
+  const activeId = `tab-${state.activeTab}`;
+  for (let i = 0; i < el.tabPanels.length; i++) {
+    const panel = el.tabPanels[i];
+    if (panel.id === activeId) {
+      panel.classList.remove('hidden');
+      if (animate) {
+        panel.classList.remove('animate-panel');
+        void panel.offsetWidth;
+        panel.classList.add('animate-panel');
+      } else {
+        panel.classList.add('animate-panel');
+      }
+    } else {
+      panel.classList.add('hidden');
+      panel.classList.remove('animate-panel');
+    }
+  }
+
+  for (let i = 0; i < el.subtabBtns.length; i++) {
+    const btn = el.subtabBtns[i];
+    btn.classList.toggle('is-active', btn.dataset.tab === state.activeTab);
+  }
+}
 
 function showToast(message, type = 'info') {
-  const container = document.getElementById('toastContainer');
-  const el = document.createElement('div');
-  const border = type === 'error' ? 'border-l-rose-500' : type === 'success' ? 'border-l-emerald-500' : 'border-l-[#0099e6]';
-  el.className = `bg-[#181a1e] text-white border border-[#32363d] border-l-[3px] ${border} px-4 py-2.5 shadow-xl text-xs font-mono transition-opacity duration-300`;
-  el.textContent = message;
-  container.appendChild(el);
+  if (!el.toastContainer) return;
+  const node = document.createElement('div');
+  const border = type === 'error'
+    ? 'border-l-rose-500'
+    : type === 'success'
+      ? 'border-l-emerald-500'
+      : 'border-l-[#0099e6]';
+  node.className = `bg-[#181a1e] text-white border border-[#32363d] border-l-[3px] ${border} px-4 py-2.5 shadow-xl text-xs font-mono transition-opacity duration-300`;
+  node.textContent = message;
+  el.toastContainer.appendChild(node);
   setTimeout(() => {
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 300);
+    node.style.opacity = '0';
+    setTimeout(() => node.remove(), 300);
   }, 2600);
 }
 
 function setSaveStatus(status) {
-  const dot = document.getElementById('saveStatusDot');
-  const mobileDot = document.getElementById('mobileSyncDot');
-  const text = document.getElementById('saveStatusText');
-  const timeEl = document.getElementById('saveTimeText');
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   if (status === 'saving') {
-    dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0';
-    mobileDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-    text.textContent = 'Menyimpan ke Cloud...';
+    el.saveStatusDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0';
+    el.mobileSyncDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+    el.saveStatusText.textContent = 'Menyimpan ke Cloud...';
   } else if (status === 'saved') {
-    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-    mobileDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-    text.textContent = 'Sinkron Cloud Aktif';
-    timeEl.textContent = timeStr;
+    el.saveStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+    el.mobileSyncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+    el.saveStatusText.textContent = 'Sinkron Cloud Aktif';
+    el.saveTimeText.textContent = timeStr;
   } else if (status === 'local') {
-    dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
-    mobileDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-    text.textContent = 'Lokal (Belum Login)';
-    timeEl.textContent = timeStr;
+    el.saveStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+    el.mobileSyncDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+    el.saveStatusText.textContent = 'Lokal (Belum Login)';
+    el.saveTimeText.textContent = timeStr;
   } else {
-    dot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
-    mobileDot.className = 'w-2 h-2 rounded-full bg-rose-500';
-    text.textContent = 'Sync Gagal (Lokal Aman)';
-    timeEl.textContent = timeStr;
+    el.saveStatusDot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+    el.mobileSyncDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+    el.saveStatusText.textContent = 'Sync Gagal (Lokal Aman)';
+    el.saveTimeText.textContent = timeStr;
   }
 
   updateAuthButton();
 }
 
 function updateAuthButton() {
-  const btn = document.getElementById('authActionBtn');
+  const btn = el.authActionBtn;
+  if (!btn) return;
   const user = getCurrentUser();
   if (user) {
     btn.textContent = 'KELUAR SYNC';
@@ -67,113 +208,145 @@ function updateAuthButton() {
   } else {
     btn.textContent = 'LOGIN SYNC';
     btn.className = 'btn-sweep w-full py-2 px-3 font-display text-[11px] font-semibold tracking-[0.15em] uppercase cursor-pointer';
-    btn.title = 'Masuk untuk sinkronisasi otomatis HP & PC';
+    btn.title = 'Masuk untuk sinkronisasi data ke cloud';
   }
 }
 
 function populateChapterSelects() {
-  const data = getActiveSubtestData();
-  const selects = [
-    { id: 'checklistChapterFilter', curVal: state.checklistChapter, hasAll: true },
-    { id: 'boardChapterFilter', curVal: state.boardChapter, hasAll: true },
-    { id: 'groupChapterSelect', curVal: null, hasAll: false },
-    { id: 'topicChapterSelect', curVal: null, hasAll: false }
-  ];
+  const { chapters } = getActiveSubtestData();
+  const key = `${state.activeSubtest}\x1e${chapters.map(c => c.name).join('\x1f')}`;
 
-  selects.forEach(({ id, curVal, hasAll }) => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const prev = curVal !== null ? curVal : sel.value;
-    sel.innerHTML = '';
-    if (hasAll) {
-      const opt = document.createElement('option');
-      opt.value = 'all';
-      opt.textContent = `Semua Bab Inti (${data.chapters.length})`;
-      sel.appendChild(opt);
+  if (key !== lastChapterSelectKey) {
+    lastChapterSelectKey = key;
+    const chapterSet = new Set(chapters.map(c => c.name));
+    const selects = [
+      { node: el.checklistChapterFilter, curVal: state.checklistChapter, hasAll: true },
+      { node: el.boardChapterFilter, curVal: state.boardChapter, hasAll: true },
+      { node: el.groupChapterSelect, curVal: null, hasAll: false },
+      { node: el.topicChapterSelect, curVal: null, hasAll: false }
+    ];
+
+    for (let i = 0; i < selects.length; i++) {
+      const { node: sel, curVal, hasAll } = selects[i];
+      if (!sel) continue;
+      const prev = curVal !== null ? curVal : sel.value;
+      const frag = document.createDocumentFragment();
+
+      if (hasAll) {
+        const opt = document.createElement('option');
+        opt.value = 'all';
+        opt.textContent = `Semua Bab Inti (${chapters.length})`;
+        frag.appendChild(opt);
+      }
+      for (let j = 0; j < chapters.length; j++) {
+        const opt = document.createElement('option');
+        opt.value = chapters[j].name;
+        opt.textContent = chapters[j].name;
+        frag.appendChild(opt);
+      }
+
+      sel.replaceChildren(frag);
+      if (prev && (prev === 'all' ? hasAll : chapterSet.has(prev))) {
+        sel.value = prev;
+      }
     }
-    data.chapters.forEach(ch => {
-      const opt = document.createElement('option');
-      opt.value = ch.name;
-      opt.textContent = ch.name;
-      sel.appendChild(opt);
-    });
-    if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
-  });
+    return;
+  }
+
+  if (el.checklistChapterFilter && el.checklistChapterFilter.value !== state.checklistChapter) {
+    el.checklistChapterFilter.value = state.checklistChapter;
+  }
+  if (el.boardChapterFilter && el.boardChapterFilter.value !== state.boardChapter) {
+    el.boardChapterFilter.value = state.boardChapter;
+  }
 }
+
+function handleSelectChapterBar(chName) {
+  state.selectedChapterName = chName;
+  renderChapterDetailPanel();
+  renderChapterBarChart();
+}
+
+const checklistHandlers = {
+  moveChapter,
+  openChapterModal,
+  openGroupModal,
+  openTopicModal,
+  confirmDeleteChapter,
+  confirmDeleteGroup,
+  confirmDeleteTopic,
+  renderAll
+};
+
+const tryoutHandlers = {
+  onEditTryout: openTryoutModal,
+  onDeleteTryout: confirmDeleteTryout
+};
 
 function renderAll() {
   updateCountdownAndKPIs();
 
-  const mainHeader = document.getElementById('mainPageHeader');
-  const subtestView = document.getElementById('view-subtest');
-  const tryoutView = document.getElementById('view-tryout');
-  const calendarView = document.getElementById('view-calendar');
-  const newsView = document.getElementById('view-news');
+  if (state.activeView === 'home') {
+    el.contentWrap?.classList.add('hidden');
+    renderHomeView();
+    el.homeView ||= document.getElementById('view-home');
+    el.homeView?.classList.remove('hidden');
+    if (el.mobileBadge) el.mobileBadge.textContent = 'HOME';
+    return;
+  }
+
+  el.homeView ||= document.getElementById('view-home');
+  el.homeView?.classList.add('hidden');
+  el.contentWrap?.classList.remove('hidden');
 
   if (state.activeView === 'calendar') {
-    mainHeader?.classList.add('hidden');
-    subtestView.classList.add('hidden');
-    tryoutView.classList.add('hidden');
-    newsView?.classList.add('hidden');
-    calendarView?.classList.remove('hidden');
-    const mobileBadge = document.getElementById('mobileSubtestBadge');
-    if (mobileBadge) mobileBadge.textContent = 'KAL';
+    el.mainHeader?.classList.add('hidden');
+    el.subtestView.classList.add('hidden');
+    el.tryoutView.classList.add('hidden');
+    el.newsView?.classList.add('hidden');
+    el.calendarView?.classList.remove('hidden');
+    if (el.mobileBadge) el.mobileBadge.textContent = 'KAL';
     renderCalendarView();
     return;
   }
 
   if (state.activeView === 'news') {
-    mainHeader?.classList.add('hidden');
-    subtestView.classList.add('hidden');
-    tryoutView.classList.add('hidden');
-    calendarView?.classList.add('hidden');
+    el.mainHeader?.classList.add('hidden');
+    el.subtestView.classList.add('hidden');
+    el.tryoutView.classList.add('hidden');
+    el.calendarView?.classList.add('hidden');
     renderNewsView();
-    document.getElementById('view-news')?.classList.remove('hidden');
-    const mobileBadge = document.getElementById('mobileSubtestBadge');
-    if (mobileBadge) mobileBadge.textContent = 'NEWS';
+    el.newsView ||= document.getElementById('view-news');
+    el.newsView?.classList.remove('hidden');
+    if (el.mobileBadge) el.mobileBadge.textContent = 'NEWS';
     return;
   }
 
-  mainHeader?.classList.remove('hidden');
-  calendarView?.classList.add('hidden');
-  newsView?.classList.add('hidden');
+  el.mainHeader?.classList.remove('hidden');
+  el.calendarView?.classList.add('hidden');
+  el.newsView?.classList.add('hidden');
 
   if (state.activeView === 'tryout') {
-    subtestView.classList.add('hidden');
-    tryoutView.classList.remove('hidden');
+    el.subtestView.classList.add('hidden');
+    el.tryoutView.classList.remove('hidden');
     renderTryoutCharts();
-    renderTryoutView({ onEditTryout: openTryoutModal, onDeleteTryout: confirmDeleteTryout });
+    renderTryoutView(tryoutHandlers);
     return;
   }
 
-  tryoutView.classList.add('hidden');
-  subtestView.classList.remove('hidden');
+  el.tryoutView.classList.add('hidden');
+  el.subtestView.classList.remove('hidden');
   populateChapterSelects();
 
-  const baseToggle = document.getElementById('baselineModeToggle');
-  if (baseToggle) baseToggle.checked = state.baselineMode;
-  const baseBar = document.getElementById('baselineModeBar');
-  if (baseBar) baseBar.classList.toggle('bg-amber-50/70', state.baselineMode);
+  if (el.baselineModeToggle) el.baselineModeToggle.checked = state.baselineMode;
+  if (el.baselineModeBar) el.baselineModeBar.classList.toggle('bg-amber-50/70', state.baselineMode);
 
   if (state.activeTab === 'analytics') {
     renderLineChart();
-    renderChapterBarChart((chName) => {
-      state.selectedChapterName = chName;
-      renderChapterDetailPanel();
-      renderChapterBarChart();
-    });
+    renderChapterBarChart(handleSelectChapterBar);
     renderChapterDetailPanel();
   } else if (state.activeTab === 'checklist') {
-    renderChecklist({
-      moveChapter,
-      openChapterModal,
-      openGroupModal,
-      openTopicModal,
-      confirmDeleteChapter,
-      confirmDeleteGroup,
-      confirmDeleteTopic,
-      renderAll
-    });
+    renderChecklist(checklistHandlers);
   } else if (state.activeTab === 'mastery') {
     renderMasteryCharts();
     renderMasteryBoard(renderAll);
@@ -181,128 +354,31 @@ function renderAll() {
 }
 
 // ============================================================================
-// NAVIGASI VIEW, SUBTEST & DROPDOWN SIDEBAR
+// NAVIGASI VIEW, SUBTEST & TRANSISI 1 GAMBAR TETAP
 // ============================================================================
 function updateActiveNavStyles() {
-  document.querySelectorAll('.subtest-btn').forEach(btn => {
-    const active = state.activeView === 'subtest' && btn.dataset.subtest === state.activeSubtest;
-    btn.classList.toggle('is-active', active);
-  });
-  document.getElementById('navTryoutBtn').classList.toggle('is-active', state.activeView === 'tryout');
-  document.getElementById('navNewsBtn')?.classList.toggle('is-active', state.activeView === 'news');
-  document.getElementById('navCalendarSidebarBtn')?.classList.toggle('is-active', state.activeView === 'calendar');
-}
-
-let ptSwapTimer = null;
-let ptLeaveTimer = null;
-let ptEndTimer = null;
-let loadingImages = [];
-let loadingImgCursor = 0;
-
-const IMG_EXT_RE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
-
-function extractFileName(rawPath) {
-  const clean = String(rawPath || '').split('?')[0].split('#')[0].replace(/\/$/, '');
-  const seg = clean.split('/').pop() || '';
-  try { return decodeURIComponent(seg); } catch { return seg; }
-}
-
-function buildLoadingUrl(fileName) {
-  const base = TRANSITION_MEDIA.folder.replace(/\/$/, '');
-  return `${base}/${encodeURIComponent(fileName)}`;
-}
-
-async function scanLocalDirectory() {
-  const res = await fetch(`${TRANSITION_MEDIA.folder}/`, { cache: 'no-store' });
-  if (!res.ok) return [];
-  const html = await res.text();
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const names = new Set();
-
-  doc.querySelectorAll('a[href]').forEach(a => {
-    const href = a.getAttribute('href') || '';
-    if (!href || href === '../' || href.startsWith('?') || href.startsWith('#')) return;
-    const name = extractFileName(href);
-    if (IMG_EXT_RE.test(name)) names.add(name);
-  });
-
-  return Array.from(names);
-}
-
-async function scanGitHubFolder() {
-  const cleanFolder = TRANSITION_MEDIA.folder.replace(/^\.?\//, '').replace(/\/$/, '');
-  const apiUrl = `https://api.github.com/repos/${TRANSITION_MEDIA.githubRepo}/contents/${cleanFolder}?ref=${TRANSITION_MEDIA.githubBranch}`;
-  const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github.v3+json' } });
-  if (!res.ok) return [];
-  const items = await res.json();
-  if (!Array.isArray(items)) return [];
-  return items
-    .filter(item => item.type === 'file' && IMG_EXT_RE.test(item.name))
-    .map(item => item.name);
-}
-
-async function initTransitionImages() {
-  const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-  let names = [];
-
-  try {
-    if (isLocal) {
-      names = await scanLocalDirectory();
-    } else {
-      names = await scanGitHubFolder();
-    }
-  } catch (err) {
-    console.warn('Deteksi folder loading gagal, memakai cache lokal:', err);
+  el.navHomeBtn?.classList.toggle('is-active', state.activeView === 'home');
+  for (let i = 0; i < el.subtestBtns.length; i++) {
+    const btn = el.subtestBtns[i];
+    btn.classList.toggle('is-active', state.activeView === 'subtest' && btn.dataset.subtest === state.activeSubtest);
   }
-
-  if (names.length > 0) {
-    loadingImages = names.map(name => ({
-      name,
-      stem: name.replace(/\.[^.]+$/, '').toUpperCase(),
-      url: buildLoadingUrl(name)
-    }));
-    try { localStorage.setItem(TRANSITION_MEDIA.cacheKey, JSON.stringify(loadingImages)); } catch {}
-  } else {
-    try {
-      const cached = JSON.parse(localStorage.getItem(TRANSITION_MEDIA.cacheKey) || '[]');
-      if (Array.isArray(cached)) loadingImages = cached;
-    } catch {}
-  }
-
-  loadingImages.forEach(img => {
-    const pre = new Image();
-    pre.src = img.url;
-  });
+  el.navTryoutBtn?.classList.toggle('is-active', state.activeView === 'tryout');
+  el.navNewsBtn?.classList.toggle('is-active', state.activeView === 'news');
+  el.navCalendarSidebarBtn?.classList.toggle('is-active', state.activeView === 'calendar');
 }
 
-function pickTransitionImage(imageKey) {
-  if (loadingImages.length === 0) return '';
+function initTransitionImages() {
+  // Bersihkan cache daftar multi-gambar lama bila masih tersisa di browser
+  try { localStorage.removeItem(TRANSITION_MEDIA.cacheKey); } catch {}
 
-  const keyUpper = String(imageKey || '').toUpperCase();
-  const exact = loadingImages.find(img => img.stem === keyUpper);
-  if (exact) return exact.url;
-
-  if (loadingImages.length === 1) return loadingImages[0].url;
-
-  if (TRANSITION_MEDIA.mode === 'random') {
-    const idx = Math.floor(Math.random() * loadingImages.length);
-    return loadingImages[idx].url;
+  setHomeHeroImage(LOADING_IMAGE_URL);
+  if (el.ptSharedImg) {
+    el.ptSharedImg.setAttribute('href', LOADING_IMAGE_URL);
   }
-  if (TRANSITION_MEDIA.mode === 'first') {
-    return loadingImages[0].url;
-  }
-
-  const chosen = loadingImages[loadingImgCursor % loadingImages.length];
-  loadingImgCursor += 1;
-  return chosen.url;
 }
 
-function runPageTransition(leftLabel, rightLabel, imageKey, onSwap) {
-  const overlay = document.getElementById('pageTransition');
-  const leftEl = document.getElementById('ptTextLeft');
-  const rightEl = document.getElementById('ptTextRight');
-  const sharedImg = document.getElementById('ptSharedImg');
-
+function runPageTransition(leftLabel, rightLabel, onSwap) {
+  const overlay = el.ptOverlay;
   if (!overlay) {
     onSwap();
     return;
@@ -312,13 +388,11 @@ function runPageTransition(leftLabel, rightLabel, imageKey, onSwap) {
   clearTimeout(ptLeaveTimer);
   clearTimeout(ptEndTimer);
 
-  if (leftEl) leftEl.textContent = leftLabel;
-  if (rightEl) rightEl.textContent = rightLabel;
+  if (el.ptTextLeft) el.ptTextLeft.textContent = leftLabel;
+  if (el.ptTextRight) el.ptTextRight.textContent = rightLabel;
 
-  if (sharedImg) {
-    const src = pickTransitionImage(imageKey);
-    if (src) sharedImg.setAttribute('href', src);
-    else sharedImg.removeAttribute('href');
+  if (el.ptSharedImg && el.ptSharedImg.getAttribute('href') !== LOADING_IMAGE_URL) {
+    el.ptSharedImg.setAttribute('href', LOADING_IMAGE_URL);
   }
 
   overlay.classList.remove('is-entering', 'is-leaving');
@@ -340,6 +414,23 @@ function runPageTransition(leftLabel, rightLabel, imageKey, onSwap) {
   }, 1280);
 }
 
+function openHomePage() {
+  if (state.activeView === 'home') {
+    closeMobileDrawer();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  closeMobileDrawer();
+
+  runPageTransition('NVO', 'HOME', () => {
+    state.activeView = 'home';
+    saveCurrentRoute();
+    updateActiveNavStyles();
+    renderAll();
+  });
+}
+
 function selectSubtest(subtestId) {
   if (state.activeView === 'subtest' && state.activeSubtest === subtestId) {
     closeMobileDrawer();
@@ -349,7 +440,7 @@ function selectSubtest(subtestId) {
   const sub = SUBTEST_MAP[subtestId];
   closeMobileDrawer();
 
-  runPageTransition(sub.category, sub.code, subtestId, () => {
+  runPageTransition(sub.category, sub.code, () => {
     state.activeView = 'subtest';
     state.activeSubtest = subtestId;
     state.checklistSearch = '';
@@ -359,14 +450,15 @@ function selectSubtest(subtestId) {
     state.boardChapter = 'all';
     state.baselineMode = false;
 
-    document.getElementById('checklistSearch').value = '';
-    document.getElementById('checklistStatusFilter').value = 'all';
-    document.getElementById('boardSearch').value = '';
+    if (el.checklistSearch) el.checklistSearch.value = '';
+    if (el.checklistStatusFilter) el.checklistStatusFilter.value = 'all';
+    if (el.boardSearch) el.boardSearch.value = '';
 
     const data = getActiveSubtestData(subtestId);
     state.selectedChapterName = data.chapters[0]?.name || '';
     state.expandedChapters = new Set(data.chapters.map(c => c.name));
 
+    saveCurrentRoute();
     updateActiveNavStyles();
     renderAll();
   });
@@ -380,8 +472,9 @@ function openTryoutPage() {
 
   closeMobileDrawer();
 
-  runPageTransition('NVO', 'TRYOUT', 'TRYOUT', () => {
+  runPageTransition('NVO', 'TRYOUT', () => {
     state.activeView = 'tryout';
+    saveCurrentRoute();
     updateActiveNavStyles();
     renderAll();
   });
@@ -395,8 +488,9 @@ function openCalendarPage() {
 
   closeMobileDrawer();
 
-  runPageTransition('NVO', 'KALENDER', 'KALENDER', () => {
+  runPageTransition('NVO', 'KALENDER', () => {
     state.activeView = 'calendar';
+    saveCurrentRoute();
     updateActiveNavStyles();
     renderAll();
   });
@@ -410,8 +504,9 @@ function openNewsPage() {
 
   closeMobileDrawer();
 
-  runPageTransition('NVO', 'BERITA', 'BERITA', () => {
+  runPageTransition('NVO', 'BERITA', () => {
     state.activeView = 'news';
+    saveCurrentRoute();
     updateActiveNavStyles();
     renderAll();
   });
@@ -419,18 +514,8 @@ function openNewsPage() {
 
 function switchSubTab(tabName) {
   state.activeTab = tabName;
-  document.querySelectorAll('.tab-panel').forEach(p => {
-    p.classList.add('hidden');
-    p.classList.remove('animate-panel');
-  });
-  const activePanel = document.getElementById(`tab-${tabName}`);
-  activePanel.classList.remove('hidden');
-  void activePanel.offsetWidth;
-  activePanel.classList.add('animate-panel');
-
-  document.querySelectorAll('.subtab-btn').forEach(btn => {
-    btn.classList.toggle('is-active', btn.dataset.tab === tabName);
-  });
+  saveCurrentRoute();
+  syncSubTabUi(true);
   renderAll();
 }
 
@@ -446,26 +531,29 @@ function bindDropdown(toggleId, bodyId, chevronId) {
 }
 
 // Mobile Drawer
-const sidebar = document.getElementById('appSidebar');
-const backdrop = document.getElementById('sidebarBackdrop');
-function openMobileDrawer() { sidebar.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
-function closeMobileDrawer() { sidebar.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
+function openMobileDrawer() {
+  el.sidebar?.classList.remove('-translate-x-full');
+  el.backdrop?.classList.remove('hidden');
+}
+function closeMobileDrawer() {
+  el.sidebar?.classList.add('-translate-x-full');
+  el.backdrop?.classList.add('hidden');
+}
 
 // ============================================================================
 // MODALS & OPERASI CRUD (BAB, CAKUPAN, SUB-TOPIK, TRYOUT)
 // ============================================================================
-const confirmModal = document.getElementById('confirmModal');
 function openConfirmModal(title, message, actionLabel, onConfirm) {
   document.getElementById('confirmModalTitle').textContent = title;
   document.getElementById('confirmModalMessage').textContent = message;
   document.getElementById('confirmModalActionBtn').textContent = actionLabel;
   pendingConfirmAction = onConfirm;
-  confirmModal.classList.remove('hidden');
-  confirmModal.classList.add('flex');
+  el.confirmModal.classList.remove('hidden');
+  el.confirmModal.classList.add('flex');
 }
 function closeConfirmModal() {
-  confirmModal.classList.add('hidden');
-  confirmModal.classList.remove('flex');
+  el.confirmModal.classList.add('hidden');
+  el.confirmModal.classList.remove('flex');
   pendingConfirmAction = null;
 }
 
@@ -531,7 +619,6 @@ function confirmDeleteTopic(item) {
 }
 
 // Modal Bab Inti
-const chapterModal = document.getElementById('chapterModal');
 function openChapterModal(editName = '') {
   const data = getActiveSubtestData();
   const ch = editName ? data.chapters.find(c => c.name === editName) : null;
@@ -539,14 +626,16 @@ function openChapterModal(editName = '') {
   document.getElementById('chapterEditOldName').value = editName;
   document.getElementById('chapterNameInput').value = ch ? ch.name : '';
   document.getElementById('chapterShortInput').value = ch ? ch.shortName : '';
-  chapterModal.classList.remove('hidden');
-  chapterModal.classList.add('flex');
+  el.chapterModal.classList.remove('hidden');
+  el.chapterModal.classList.add('flex');
   document.getElementById('chapterNameInput').focus();
 }
-function closeChapterModal() { chapterModal.classList.add('hidden'); chapterModal.classList.remove('flex'); }
+function closeChapterModal() {
+  el.chapterModal.classList.add('hidden');
+  el.chapterModal.classList.remove('flex');
+}
 
 // Modal Cakupan
-const groupModal = document.getElementById('groupModal');
 function openGroupModal({ chapter = '', group = '', isEdit = false } = {}) {
   const data = getActiveSubtestData();
   if (data.chapters.length === 0) {
@@ -554,30 +643,35 @@ function openGroupModal({ chapter = '', group = '', isEdit = false } = {}) {
     return;
   }
   populateChapterSelects();
-  document.getElementById('groupChapterSelect').value = chapter && data.chapters.some(c => c.name === chapter) ? chapter : data.chapters[0].name;
+  el.groupChapterSelect.value = chapter && data.chapters.some(c => c.name === chapter) ? chapter : data.chapters[0].name;
   document.getElementById('groupModalTitle').textContent = isEdit ? 'Edit Cakupan' : 'Tambah Cakupan Baru';
   document.getElementById('groupOldChapter').value = isEdit ? chapter : '';
   document.getElementById('groupOldName').value = isEdit ? group : '';
   document.getElementById('groupNameInput').value = isEdit ? group : '';
   document.getElementById('groupFirstTopicInput').value = '';
   document.getElementById('groupFirstTopicWrapper').classList.toggle('hidden', isEdit);
-  groupModal.classList.remove('hidden');
-  groupModal.classList.add('flex');
+  el.groupModal.classList.remove('hidden');
+  el.groupModal.classList.add('flex');
   document.getElementById('groupNameInput').focus();
 }
-function closeGroupModal() { groupModal.classList.add('hidden'); groupModal.classList.remove('flex'); }
+function closeGroupModal() {
+  el.groupModal.classList.add('hidden');
+  el.groupModal.classList.remove('flex');
+}
 
 // Modal Sub-Topik
-const topicModal = document.getElementById('topicModal');
 function updateTopicGroupDatalist(chName) {
   const dl = document.getElementById('topicGroupDatalist');
-  dl.innerHTML = '';
-  getGroupsForChapter(chName).forEach(g => {
+  const groups = getGroupsForChapter(chName);
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < groups.length; i++) {
     const opt = document.createElement('option');
-    opt.value = g;
-    dl.appendChild(opt);
-  });
+    opt.value = groups[i];
+    frag.appendChild(opt);
+  }
+  dl.replaceChildren(frag);
 }
+
 function openTopicModal({ topic = null, chapter = '', group = '' } = {}) {
   const data = getActiveSubtestData();
   if (data.chapters.length === 0) {
@@ -585,7 +679,7 @@ function openTopicModal({ topic = null, chapter = '', group = '' } = {}) {
     return;
   }
   populateChapterSelects();
-  const chSel = document.getElementById('topicChapterSelect');
+  const chSel = el.topicChapterSelect;
   if (topic) {
     document.getElementById('topicModalTitle').textContent = 'Edit Sub-Topik';
     document.getElementById('topicEditId').value = topic.id;
@@ -606,14 +700,16 @@ function openTopicModal({ topic = null, chapter = '', group = '' } = {}) {
     document.getElementById('topicCheckedInput').checked = false;
     document.getElementById('topicDuplicateInput').checked = false;
   }
-  topicModal.classList.remove('hidden');
-  topicModal.classList.add('flex');
+  el.topicModal.classList.remove('hidden');
+  el.topicModal.classList.add('flex');
   document.getElementById('topicTitleInput').focus();
 }
-function closeTopicModal() { topicModal.classList.add('hidden'); topicModal.classList.remove('flex'); }
+function closeTopicModal() {
+  el.topicModal.classList.add('hidden');
+  el.topicModal.classList.remove('flex');
+}
 
 // Modal Tryout
-const tryoutModal = document.getElementById('tryoutModal');
 function openTryoutModal(item = null) {
   document.getElementById('tryoutModalTitle').textContent = item ? 'Edit Catatan Tryout' : 'Tambah Nilai Tryout';
   document.getElementById('tryoutEditId').value = item ? item.id : '';
@@ -622,16 +718,20 @@ function openTryoutModal(item = null) {
   document.getElementById('tryoutScoreInput').value = item ? item.score : '';
   document.getElementById('tryoutNoteInput').value = item ? (item.note || '') : '';
 
-  ALL_SUBTESTS.forEach(s => {
+  for (let i = 0; i < ALL_SUBTESTS.length; i++) {
+    const s = ALL_SUBTESTS[i];
     const inp = document.getElementById(`tryoutSub-${s.id}`);
     if (inp) inp.value = item?.subScores?.[s.id] ?? '';
-  });
+  }
 
-  tryoutModal.classList.remove('hidden');
-  tryoutModal.classList.add('flex');
+  el.tryoutModal.classList.remove('hidden');
+  el.tryoutModal.classList.add('flex');
   document.getElementById('tryoutScoreInput').focus();
 }
-function closeTryoutModal() { tryoutModal.classList.add('hidden'); tryoutModal.classList.remove('flex'); }
+function closeTryoutModal() {
+  el.tryoutModal.classList.add('hidden');
+  el.tryoutModal.classList.remove('flex');
+}
 
 function confirmDeleteTryout(item) {
   openConfirmModal(
@@ -652,61 +752,65 @@ function confirmDeleteTryout(item) {
 // ============================================================================
 function syncModeButtons() {
   const isPct = state.unit === 'percent';
-  document.getElementById('unitPercentBtn').className = isPct ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
-  document.getElementById('unitCountBtn').className = !isPct ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
-  document.getElementById('dedupOffBtn').className = !state.deduplicated ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
-  document.getElementById('dedupOnBtn').className = state.deduplicated ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
-  document.getElementById('dedupToggle').checked = state.deduplicated;
+  el.unitPercentBtn.className = isPct ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
+  el.unitCountBtn.className = !isPct ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
+  el.dedupOffBtn.className = !state.deduplicated ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
+  el.dedupOnBtn.className = state.deduplicated ? 'text-[#38bdf8] font-semibold cursor-pointer' : 'sb-bot hover:text-white cursor-pointer';
+  el.dedupToggle.checked = state.deduplicated;
 }
 
 function bindEvents() {
   // Mobile drawer
-  document.getElementById('mobileMenuBtn').addEventListener('click', openMobileDrawer);
-  document.getElementById('closeMobileMenuBtn').addEventListener('click', closeMobileDrawer);
-  backdrop.addEventListener('click', closeMobileDrawer);
+  document.getElementById('mobileMenuBtn')?.addEventListener('click', openMobileDrawer);
+  document.getElementById('closeMobileMenuBtn')?.addEventListener('click', closeMobileDrawer);
+  el.backdrop?.addEventListener('click', closeMobileDrawer);
+
+  // Navigasi Home (Menu Sidebar + Brand Logo)
+  el.navHomeBtn?.addEventListener('click', openHomePage);
+  document.getElementById('navBrandHomeBtn')?.addEventListener('click', openHomePage);
 
   // Dropdown sidebar bertingkat
   bindDropdown('navSubtestToggle', 'navSubtestBody', 'navSubtestChevron');
   bindDropdown('navTpsToggle', 'navTpsBody', 'navTpsChevron');
   bindDropdown('navTlToggle', 'navTlBody', 'navTlChevron');
 
-  document.querySelectorAll('.subtest-btn').forEach(btn => {
+  el.subtestBtns.forEach(btn => {
     btn.addEventListener('click', () => selectSubtest(btn.dataset.subtest));
   });
-  document.getElementById('navTryoutBtn').addEventListener('click', openTryoutPage);
-  document.getElementById('navNewsBtn')?.addEventListener('click', openNewsPage);
+  el.navTryoutBtn?.addEventListener('click', openTryoutPage);
+  el.navNewsBtn?.addEventListener('click', openNewsPage);
 
-  const calSideBtn = document.getElementById('navCalendarSidebarBtn');
-  if (calSideBtn) {
-    calSideBtn.addEventListener('click', openCalendarPage);
-    calSideBtn.addEventListener('keydown', (e) => {
+  if (el.navCalendarSidebarBtn) {
+    el.navCalendarSidebarBtn.addEventListener('click', openCalendarPage);
+    el.navCalendarSidebarBtn.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCalendarPage(); }
     });
   }
   document.getElementById('navCalendarMobileBtn')?.addEventListener('click', openCalendarPage);
 
   // Sub-tabs di halaman subtest
-  document.querySelectorAll('.subtab-btn').forEach(btn => {
+  el.subtabBtns.forEach(btn => {
     btn.addEventListener('click', () => switchSubTab(btn.dataset.tab));
   });
 
   // Footer mode switcher
-  document.getElementById('unitPercentBtn').addEventListener('click', () => { state.unit = 'percent'; syncModeButtons(); renderAll(); });
-  document.getElementById('unitCountBtn').addEventListener('click', () => { state.unit = 'count'; syncModeButtons(); renderAll(); });
-  document.getElementById('dedupOffBtn').addEventListener('click', () => { state.deduplicated = false; syncModeButtons(); renderAll(); });
-  document.getElementById('dedupOnBtn').addEventListener('click', () => { state.deduplicated = true; syncModeButtons(); renderAll(); });
-  document.getElementById('dedupToggle').addEventListener('change', (e) => { state.deduplicated = e.target.checked; syncModeButtons(); renderAll(); });
+  el.unitPercentBtn.addEventListener('click', () => { state.unit = 'percent'; syncModeButtons(); renderAll(); });
+  el.unitCountBtn.addEventListener('click', () => { state.unit = 'count'; syncModeButtons(); renderAll(); });
+  el.dedupOffBtn.addEventListener('click', () => { state.deduplicated = false; syncModeButtons(); renderAll(); });
+  el.dedupOnBtn.addEventListener('click', () => { state.deduplicated = true; syncModeButtons(); renderAll(); });
+  el.dedupToggle.addEventListener('change', (e) => { state.deduplicated = e.target.checked; syncModeButtons(); renderAll(); });
 
   // Simulator Tab 1
-  document.querySelectorAll('.model-btn').forEach(btn => {
+  el.modelBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       state.model = btn.dataset.model;
-      document.querySelectorAll('.model-btn').forEach(b => {
+      for (let i = 0; i < el.modelBtns.length; i++) {
+        const b = el.modelBtns[i];
         const active = b.dataset.model === state.model;
         b.className = active
           ? 'model-btn px-2.5 py-1 text-[11px] font-mono font-semibold bg-[#181a1e] text-white cursor-pointer'
           : 'model-btn px-2.5 py-1 text-[11px] font-mono font-semibold txt-muted hover:text-[#14171c] cursor-pointer';
-      });
+      }
       renderLineChart();
     });
   });
@@ -793,10 +897,9 @@ function bindEvents() {
     renderLineChart();
   });
 
-  document.getElementById('baselineModeToggle')?.addEventListener('change', (e) => {
+  el.baselineModeToggle?.addEventListener('change', (e) => {
     state.baselineMode = e.target.checked;
-    const bar = document.getElementById('baselineModeBar');
-    if (bar) bar.classList.toggle('bg-amber-50/70', state.baselineMode);
+    el.baselineModeBar?.classList.toggle('bg-amber-50/70', state.baselineMode);
     showToast(
       state.baselineMode
         ? 'Mode Baseline aktif: centang baru tidak masuk hitungan laju harian.'
@@ -808,20 +911,43 @@ function bindEvents() {
   document.getElementById('jumpToChecklistBtn').addEventListener('click', () => {
     if (!state.selectedChapterName) return;
     state.checklistChapter = state.selectedChapterName;
-    document.getElementById('checklistChapterFilter').value = state.selectedChapterName;
+    if (el.checklistChapterFilter) el.checklistChapterFilter.value = state.selectedChapterName;
     state.expandedChapters.add(state.selectedChapterName);
     switchSubTab('checklist');
   });
 
-  // Filter Checklist & Penguasaan
-  document.getElementById('checklistSearch').addEventListener('input', (e) => { state.checklistSearch = e.target.value; renderAll(); });
-  document.getElementById('checklistChapterFilter').addEventListener('change', (e) => { state.checklistChapter = e.target.value; renderAll(); });
-  document.getElementById('checklistStatusFilter').addEventListener('change', (e) => { state.checklistStatus = e.target.value; renderAll(); });
-  document.getElementById('expandAllBtn').addEventListener('click', () => { getActiveSubtestData().chapters.forEach(c => state.expandedChapters.add(c.name)); renderAll(); });
-  document.getElementById('collapseAllBtn').addEventListener('click', () => { state.expandedChapters.clear(); renderAll(); });
+  // Filter Checklist & Penguasaan (hanya re-render panel daftar, bebas redraw grafik/KPI)
+  const debouncedChecklist = debounce(() => renderChecklist(checklistHandlers), 100);
+  el.checklistSearch.addEventListener('input', (e) => {
+    state.checklistSearch = e.target.value;
+    debouncedChecklist();
+  });
+  el.checklistChapterFilter.addEventListener('change', (e) => {
+    state.checklistChapter = e.target.value;
+    renderChecklist(checklistHandlers);
+  });
+  el.checklistStatusFilter.addEventListener('change', (e) => {
+    state.checklistStatus = e.target.value;
+    renderChecklist(checklistHandlers);
+  });
+  document.getElementById('expandAllBtn').addEventListener('click', () => {
+    getActiveSubtestData().chapters.forEach(c => state.expandedChapters.add(c.name));
+    renderChecklist(checklistHandlers);
+  });
+  document.getElementById('collapseAllBtn').addEventListener('click', () => {
+    state.expandedChapters.clear();
+    renderChecklist(checklistHandlers);
+  });
 
-  document.getElementById('boardSearch').addEventListener('input', (e) => { state.boardSearch = e.target.value; renderAll(); });
-  document.getElementById('boardChapterFilter').addEventListener('change', (e) => { state.boardChapter = e.target.value; renderAll(); });
+  const debouncedMasteryBoard = debounce(() => renderMasteryBoard(renderAll), 100);
+  el.boardSearch.addEventListener('input', (e) => {
+    state.boardSearch = e.target.value;
+    debouncedMasteryBoard();
+  });
+  el.boardChapterFilter.addEventListener('change', (e) => {
+    state.boardChapter = e.target.value;
+    renderMasteryBoard(renderAll);
+  });
 
   // Tombol CRUD Bab / Cakupan / Topik
   document.getElementById('openAddChapterBtn').addEventListener('click', () => openChapterModal());
@@ -862,7 +988,7 @@ function bindEvents() {
     const data = getActiveSubtestData();
     const oldCh = document.getElementById('groupOldChapter').value;
     const oldName = document.getElementById('groupOldName').value;
-    const targetCh = document.getElementById('groupChapterSelect').value;
+    const targetCh = el.groupChapterSelect.value;
     const newName = document.getElementById('groupNameInput').value.trim();
     const firstTopic = document.getElementById('groupFirstTopicInput').value.trim();
     if (!newName) return showToast('Nama cakupan wajib diisi.', 'error');
@@ -890,14 +1016,14 @@ function bindEvents() {
     renderAll();
   });
 
-  document.getElementById('topicChapterSelect').addEventListener('change', (e) => updateTopicGroupDatalist(e.target.value));
+  el.topicChapterSelect.addEventListener('change', (e) => updateTopicGroupDatalist(e.target.value));
   document.getElementById('openAddTopicBtn').addEventListener('click', () => openTopicModal({ chapter: state.checklistChapter !== 'all' ? state.checklistChapter : getActiveSubtestData().chapters[0]?.name }));
   document.getElementById('closeTopicModalBtn').addEventListener('click', closeTopicModal);
   document.getElementById('cancelTopicModalBtn').addEventListener('click', closeTopicModal);
   document.getElementById('confirmTopicBtn').addEventListener('click', () => {
     const data = getActiveSubtestData();
     const editId = document.getElementById('topicEditId').value;
-    const ch = document.getElementById('topicChapterSelect').value;
+    const ch = el.topicChapterSelect.value;
     const grp = document.getElementById('topicGroupInput').value.trim() || 'Materi Utama';
     const title = document.getElementById('topicTitleInput').value.trim();
     const checked = document.getElementById('topicCheckedInput').checked;
@@ -933,7 +1059,13 @@ function bindEvents() {
   document.getElementById('openAddTryoutBtn').addEventListener('click', () => openTryoutModal());
   document.getElementById('closeTryoutModalBtn').addEventListener('click', closeTryoutModal);
   document.getElementById('cancelTryoutModalBtn').addEventListener('click', closeTryoutModal);
-  document.getElementById('toSearchInput').addEventListener('input', (e) => { state.tryoutSearch = e.target.value; renderAll(); });
+
+  const debouncedTryoutSearch = debounce(() => renderTryoutView(tryoutHandlers), 120);
+  document.getElementById('toSearchInput').addEventListener('input', (e) => {
+    state.tryoutSearch = e.target.value;
+    debouncedTryoutSearch();
+  });
+
   document.getElementById('toTargetInput').addEventListener('change', (e) => {
     const val = Number(e.target.value);
     if (val > 0) {
@@ -1011,9 +1143,12 @@ function bindEvents() {
     authModal.classList.add('flex');
     document.getElementById('authEmailInput').focus();
   };
-  const closeAuthModal = () => { authModal.classList.add('hidden'); authModal.classList.remove('flex'); };
+  const closeAuthModal = () => {
+    authModal.classList.add('hidden');
+    authModal.classList.remove('flex');
+  };
 
-  document.getElementById('authActionBtn').addEventListener('click', async () => {
+  el.authActionBtn.addEventListener('click', async () => {
     if (getCurrentUser()) {
       await logoutAccount();
       showToast('Keluar dari sync. Tampilan kembali bersih.', 'info');
@@ -1063,12 +1198,13 @@ function bindEvents() {
     a.href = url;
     a.download = `nvo_utbk_backup_${getTodayIso()}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast('Cadangan JSON diunduh.', 'success');
   });
 
-  document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importFileInput').click());
-  document.getElementById('importFileInput').addEventListener('change', (e) => {
+  const importFileInput = document.getElementById('importFileInput');
+  document.getElementById('importJsonBtn').addEventListener('click', () => importFileInput.click());
+  importFileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -1092,6 +1228,11 @@ function bindEvents() {
   });
 
   document.getElementById('clearDataBtn').addEventListener('click', () => {
+    if (state.activeView === 'home') {
+      showToast('Halaman Home tidak memiliki data untuk dikosongkan.', 'info');
+      return;
+    }
+
     if (state.activeView === 'tryout') {
       openConfirmModal(
         'Kosongkan Semua Data Tryout?',
@@ -1152,12 +1293,15 @@ function bindEvents() {
 // INISIALISASI APLIKASI
 // ============================================================================
 loadLocalState();
+restoreLastRoute();
 bindEvents();
 syncModeButtons();
+syncSubTabUi(false);
 updateActiveNavStyles();
+initHomeModule({ onOpenNews: openNewsPage });
 initNewsModule({ onToast: showToast });
-renderAll();
 initTransitionImages();
+renderAll();
 initFirebase({
   onDataChange: renderAll,
   onStatusChange: setSaveStatus,
@@ -1166,6 +1310,7 @@ initFirebase({
 initCalendarModule({
   onNavigateCalendar: () => {
     state.activeView = 'calendar';
+    saveCurrentRoute();
     updateActiveNavStyles();
     renderAll();
   },
